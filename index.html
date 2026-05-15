@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+  <title>长林河大学疑案2.0 · 系统管理终端</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0b1a2f;
+      font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #screen {
+      width: 1280px;
+      max-width: 100%;
+      height: 850px;
+      max-height: 100vh;
+      background: linear-gradient(160deg, #1a2f44 0%, #0f1e2f 100%);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    /* 桌面区 */
+    #desktop {
+      flex: 1;
+      position: relative;
+      padding: 18px 22px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.04) 0%, transparent 55%);
+      overflow: hidden;
+    }
+    /* 桌面图标容器 */
+    .desktop-icons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 70px;
+      position: relative;
+      z-index: 5;
+      justify-content: flex-end;
+    }
+    .desktop-icon {
+      width: 74px;
+      height: 90px;
+      border-radius: 10px;
+      display: none; /* 默认隐藏，解锁后显示 */
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #e0e8f0;
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(4px);
+      transition: 0.2s;
+      padding: 6px 4px;
+      gap: 5px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .desktop-icon:hover {
+      background: rgba(255,255,255,0.18);
+      border-color: rgba(255,255,255,0.25);
+      transform: translateY(-3px);
+    }
+    .desktop-icon.visible {
+      display: flex;
+    }
+    .desktop-icon .icon-emoji {
+      font-size: 30px;
+      filter: drop-shadow(0 4px 6px black);
+    }
+    /* 搜索栏 */
+    #search-bar-wrap {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(245, 245, 245, 0.95);
+      border-radius: 36px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+      min-width: 420px;
+    }
+    #main-search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      outline: none;
+      color: #1e2b3c;
+      font-weight: 500;
+    }
+    #main-search-btn {
+      background: #1e3b5a;
+      border: none;
+      color: white;
+      border-radius: 24px;
+      padding: 8px 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #main-search-btn:hover {
+      background: #2f5170;
+    }
+    /* 通知与警告 */
+    #alert-triangle {
+    position: absolute;
+    top: 22px;
+    left: 24px;
+    font-size: 34px;
+    cursor: pointer;
+    z-index: 25;
+    display: none;
+    color: #ff0000;
+    text-shadow: 0 0 20px #ff0000, 0 0 40px #ff4444;
+    animation: red-blink 0.8s infinite;
+}
+
+@keyframes red-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+}
+    #notification-popup {
+      position: absolute;
+      top: 70px;
+      left: 24px;
+      z-index: 30;
+      background: #fef9e7;
+      border: 2px solid #c0392b;
+      border-radius: 12px;
+      padding: 16px 20px;
+      width: 330px;
+      display: none;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .notif-item {
+      background: #ffeaea;
+      border-left: 4px solid #c0392b;
+      padding: 6px 12px;
+      margin: 8px 0;
+      border-radius: 4px;
+    }
+    /* 任务栏 */
+    #taskbar {
+      height: 40px;
+      background: #0e1a26;
+      border-top: 1px solid #2d3f50;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      color: #b0c7db;
+      font-size: 13px;
+      gap: 16px;
+    }
+    .task-item {
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+    }
+    .clock {
+      margin-left: auto;
+      color: #cfdde9;
+    }
+    /* 弹窗通用 */
+    .modal-overlay {
+      position: fixed;
+      top:0;left:0;width:100%;height:100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-window {
+      background: #fdfcf7;
+      border-radius: 12px;
+      width: 620px;
+      max-width: 92%;
+      max-height: 82vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 45px black;
+    }
+    .modal-title {
+      background: #1f3b54;
+      color: white;
+      padding: 12px 18px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      border-radius: 12px 12px 0 0;
+    }
+    .modal-content {
+      padding: 18px 20px;
+      color: #2d2d2d;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: #2c5282;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .hidden {
+      display: none;
+    }
+    .secret-locked {
+      color: #b33;
+      cursor: pointer;
+      border-bottom: 1px dashed #b33;
+    }
+    .clickable-clue {
+      color: #b85e00;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 1px dotted #b85e00;
+    }
+    hr {
+      margin: 12px 0;
+    }
+    .post-item {
+      background: #f3f1e9;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .comment {
+      border-left: 3px solid #aaa;
+      padding-left: 14px;
+      margin: 6px 0;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div id="screen">
+  <div id="desktop">
+    <div id="search-bar-wrap">
+      <span>🔍</span>
+      <input type="text" id="main-search-input" placeholder="你可以在此进行搜索..." autofocus>
+      <button id="main-search-btn">搜索</button>
+    </div>
+    <div id="alert-triangle" title="紧急通知">⚠️</div>
+    <div id="notification-popup">
+      <strong>📋 紧急通知</strong>
+      <div class="notif-item"><b>通知：</b>实验楼B座发生实验气体泄漏事件，已于今日上午9点封锁实验楼，请勿靠近，课程地点安排将另行通知。</div>
+      <div class="notif-item"><b>通知：</b>为保证校园网络清朗环境，将定期清除学生论坛内的违规帖文，请在校全体师生理性发言，文明上网！</div>
+      <button onclick="document.getElementById('notification-popup').style.display='none'" style="margin-top:6px;">关闭</button>
+    </div>
+    <div class="desktop-icons" id="desktop-icons">
+      <div class="desktop-icon" id="icon-archive" onclick="openArchiveSystem()"><span class="icon-emoji">📁</span>档案管理</div>
+      <div class="desktop-icon" id="icon-forum" onclick="openForumSystem()"><span class="icon-emoji">💬</span>学生论坛</div>
+      <div class="desktop-icon" id="icon-door" onclick="openDoorSystem()"><span class="icon-emoji">🚪</span>门禁系统</div>
+      <div class="desktop-icon" id="icon-news" onclick="openNewsSystem()"><span class="icon-emoji">📰</span>校园资讯</div>
+      <div class="desktop-icon" id="icon-mail" onclick="openMailSystem()"><span class="icon-emoji">📧</span>邮件系统</div>
+    </div>
+    
+  </div>
+  <div id="taskbar">
+    <span class="clock" id="liveClock"></span>
+  </div>
+</div>
+<div id="global-modal-container"></div>
+
+<script>
+  // ---------- 全局状态 ----------
+  const GameState = {
+    playerId: '',
+    loggedIn: false,
+    archiveUnlocked: false,
+    forumUnlocked: false,
+    doorUnlocked: false,
+    newsUnlocked: false,
+    mailUnlocked: false,
+    liuHongDeleted: null,
+    notificationShown: false,
+    endingTriggered: false,
+  };
+
+  // ---------- 工具函数 ----------
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;top:15px;left:50%;transform:translateX(-50%);background:#1e1e1e;color:#f0f0f0;padding:8px 24px;border-radius:26px;z-index:200;font-size:14px;box-shadow:0 6px 18px black;';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  function showNotification() {
+    if (!GameState.notificationShown && GameState.loggedIn) {
+      document.getElementById('alert-triangle').style.display = 'block';
+      document.getElementById('notification-popup').style.display = 'block';
+      GameState.notificationShown = true;
+    }
+  }
+  document.getElementById('alert-triangle').addEventListener('click', ()=>{
+    document.getElementById('notification-popup').style.display = 'block';
+  });
+
+  
+
+
+  function unlockIcon(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('visible');
+  }
+
+  // 弹窗系统
+  function createModal(title, contentHTML, onClose) {
+    const container = document.getElementById('global-modal-container');
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-window"><div class="modal-title"><span>${title}</span><span style="cursor:pointer" onclick="this.closest('.modal-overlay').remove()">✕</span></div><div class="modal-content">${contentHTML}</div></div>`;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    container.appendChild(overlay);
+    return overlay;
+  }
+
+  // ---------- 初始提示 ----------
+  function showInitialWarning() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.style.zIndex = '300';
+    overlay.innerHTML = `
+      <div class="modal-window" style="width:520px;">
+        <div class="modal-title"><span>玩前须知 · 请务必阅读以下内容</span></div>
+        <div class="modal-content" style="line-height:2.2; font-size:14px;">
+          <p style="margin-bottom:14px;">这是一款类typehelp的网页游戏，你将扮演一位<strong>网络系统管理员</strong>，通过关键词搜索等方式推进游戏。</p>
+          <p style="margin-bottom:14px;">游戏中会有部分无效信息，请注意甄别。</p>
+          <p style="margin-bottom:14px;">另外，游戏中的<strong>帖子编号</strong>不是重要信息，无需过度推理。</p>
+          <p style="margin-bottom:14px;">游戏右下角的时钟显示现实时间，无需过度推理。</p>
+          <p style="color:#c0392b; margin-bottom:14px;">此网页内所有内容均为游戏剧情，<strong>均属虚构</strong>，如有雷同纯属巧合。游戏内含悬疑推理元素，如有不适请立即退出。</p>
+          <div style="display:flex; gap:14px; margin-top:20px;">
+            <button id="accept-game">我已知情，继续游玩</button>
+            <button id="exit-game" style="background:#777;">退出此界面</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    document.getElementById('accept-game').onclick = ()=>{
+      overlay.remove();
+      showIdPrompt();
+    };
+    document.getElementById('exit-game').onclick = ()=>{
+      document.body.innerHTML = '<div style="color:white;text-align:center;margin-top:20%;">游戏已退出。</div>';
+    };
+  }
+
+  function showIdPrompt() {
+    const html = `
+      <p>请输入账号id，以便后台开放管理员权限：<br><small>(英文小写1-10个字符)</small></p>
+      <input id="player-id-input" type="text" placeholder="例如：detective" style="width:100%;padding:10px;margin:8px 0;">
+      <button id="confirm-id">确认</button>`;
+    const modal = createModal('🔐 管理员身份确认', html);
+    document.getElementById('confirm-id').onclick = ()=>{
+      const val = document.getElementById('player-id-input').value.trim();
+      if (/^[a-z]{1,10}$/.test(val)) {
+        GameState.playerId = val;
+        GameState.loggedIn = true;
+        modal.querySelector('.modal-overlay')?.remove?.();
+        modal.remove();
+        showLoginAnnouncement();
+      } else {
+        alert('请输入1-10个小写英文字母。');
+      }
+    };
+  }
+
+  function showLoginAnnouncement() {
+    const html = `
+      <div style="background:#f8f6f0; border:1px solid #d0c8b0; border-radius:6px; padding:20px 24px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2; color:#2c2c2c;">
+        <div style="border-bottom:1px solid #d0c8b0; padding-bottom:12px; margin-bottom:16px;">
+          <span style="color:#666;">发信人：</span><strong>杨昕 前任管理员</strong>
+        </div>
+        <p style="margin-bottom:16px;">新任管理员你好！</p>
+        <p style="margin-bottom:16px;">很开心能与你成为同事。接上级要求，你需要删除<strong>在校人员档案</strong>里学号为 <strong style="color:#c0392b;">22080141</strong> 的同学全部信息，请配合完成。</p>
+        <div style="border-left:3px solid #c0392b; padding-left:14px; margin:18px 0; color:#555; background:#fffaf5; padding:10px 14px; border-radius:4px;">
+          此操作涉及学生档案数据，请谨慎处理。
+        </div>
+        <p style="color:#888; font-size:13px; margin-top:20px;">— 长林河大学 信息管理办公室</p>
+      </div>
+      <button id="close-announce" style="margin-top:14px; width:100%; padding:10px; font-size:15px;">关闭公告，进入系统</button>`;
+    const modal = createModal('📧 系统公告', html);
+    document.getElementById('close-announce').onclick = ()=>{
+      modal.remove();
+      showNotification();
+      document.getElementById('main-search-input').focus();
+    };
+  }
+
+  // ---------- 搜索驱动 ----------
+  document.getElementById('main-search-btn').addEventListener('click', executeSearch);
+  document.getElementById('main-search-input').addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter') executeSearch();
+  });
+
+  function executeSearch() {
+    if (!GameState.loggedIn) return;
+    const q = document.getElementById('main-search-input').value.trim();
+    if (!q) return;
+    document.getElementById('main-search-input').value = '';
+    const query = q.toLowerCase();
+
+    if (query.includes('在校人员档案') || query.includes('人员档案') || query.includes('档案')) {
+      if (!GameState.archiveUnlocked) { GameState.archiveUnlocked = true; unlockIcon('icon-archive'); }
+      openArchiveSystem();
+    } else if (query.includes('学生论坛') || query.includes('论坛')) {
+      if (!GameState.forumUnlocked) { GameState.forumUnlocked = true; unlockIcon('icon-forum'); }
+      openForumSystem();
+    } else if (query.includes('门禁')) {
+      if (!GameState.doorUnlocked) { GameState.doorUnlocked = true; unlockIcon('icon-door'); }
+      openDoorSystem();
+    } else if (query.includes('校园资讯') || query.includes('资讯') || query.includes('门户')) {
+      if (!GameState.newsUnlocked) { GameState.newsUnlocked = true; unlockIcon('icon-news'); }
+      openNewsSystem();
+    } else if (query.includes('邮件') || query.includes('邮箱')) {
+      if (!GameState.mailUnlocked) { GameState.mailUnlocked = true; unlockIcon('icon-mail'); }
+      openMailSystem();
+    } else if (query.includes('vvv.dormitary_admin.com')) {
+      openDormPlatform();
+    } else {
+      showToast('🔍 没有直接结果，请尝试其他关键词。');
+    }
+  }
+
+  // ---------- 档案系统 ----------
+  function openArchiveSystem(presetQuery) {
+    let html = `<h3>📁 在校人员档案</h3><input id="archive-input" placeholder="输入姓名或学号" style="width:100%;padding:8px;"> <button id="archive-search-btn">查询</button><div id="archive-result"></div>`;
+    if (presetQuery) html += `<script>document.getElementById('archive-input').value='${presetQuery}';<`+`/script>`;
+    const modal = createModal('人员档案管理系统', html);
+    const input = modal.querySelector('#archive-input');
+    const btn = modal.querySelector('#archive-search-btn');
+    const res = modal.querySelector('#archive-result');
+    btn.onclick = ()=> searchArchive(input.value.trim(), res);
+    if (presetQuery) searchArchive(presetQuery, res);
+  }
+
+  function searchArchive(query, resDiv) {
+    if (query === '22080141' || query === '刘红') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 在校人员档案</span>
+            <span style="float:right; font-size:12px; color:#888;">查询时间：${new Date().toLocaleString('zh-CN')}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+            <tr><td style="width:100px; color:#666; padding:6px 0;">姓名</td><td style="font-weight:bold; font-size:16px;">刘红</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">性别</td><td>女</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学院</td><td>生物科学学院</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">专业</td><td>生物工程</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">22080141</span></td></tr>
+            <tr><td style="color:#666; padding:6px 0;">宿舍</td><td> A幢 1102</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">导师</td><td>李三智（教授）</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">状态</td><td><span style="color:#c0392b; font-weight:bold;">⚠️ 待删除(温馨提示：此页有多条重要信息，请耐心查看)</span></td></tr>
+          </table>
+          <div style="border-top:1px solid #e0d8b0; margin-top:14px; padding-top:12px; display:flex; gap:10px;">
+            <button id="del-liuhong" style="background:#c0392b; color:#fff; border:none; padding:8px 20px; border-radius:4px; cursor:pointer;">🗑️ 删除此档案</button>
+            <button id="keep-liuhong" style="background:#777; color:#fff; border:none; padding:8px 20px; border-radius:4px; cursor:pointer;">保留</button>
+          </div>
+          <div id="liuhong-action-result" style="margin-top:10px;"></div>
+        </div>
+      `;
+      document.getElementById('del-liuhong')?.addEventListener('click', ()=>{
+        GameState.liuHongDeleted = true;
+        document.getElementById('liuhong-action-result').innerHTML = '<p style="color:#c0392b;">⚠️ 删除操作已记录。此档案将于24小时后从系统中清除。</p>';
+      });
+      document.getElementById('keep-liuhong')?.addEventListener('click', ()=>{
+        GameState.liuHongDeleted = false;
+        document.getElementById('liuhong-action-result').innerHTML = '<p style="color:#27ae60;">✅ 已保留此档案。</p>';
+      });
+    
+    } else if (query === '李三智') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 教职工档案</span>
+            <span style="float:right; font-size:12px; color:#888;">查询时间：${new Date().toLocaleString('zh-CN')}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+            <tr><td style="width:100px; color:#666; padding:6px 0;">姓名</td><td style="font-weight:bold; font-size:16px;">李三智</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">性别</td><td>男</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学院</td><td>生物科学学院</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">职称</td><td>教授</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">教职工号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">99080102</span></td></tr>
+            <tr><td style="color:#666; padding:6px 0;">研究方向</td><td>生物工程 · 高分子白蛋白控温变异检测技术</td></tr>
+          </table>
+          <div style="border-top:1px solid #e0d8b0; margin-top:14px; padding-top:12px;">
+            <span style="color:#666;">所指导学生：</span>
+            <div style="margin-top:8px; padding-left:12px; border-left:3px solid #2980b9;">
+              <p style="margin:4px 0;"><strong>博士：</strong>常逸、葛冬冬、李辉辉</p>
+              <p style="margin:4px 0;"><strong>硕士：</strong>吴凯、胡晓新、文萌</p>
+              <p style="margin:4px 0;"><strong>本科：</strong>崔琳、刘红</p>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (query === '李辉辉') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 学生档案</span>
+            <span style="float:right; font-size:12px; color:#888;">查询时间：${new Date().toLocaleString('zh-CN')}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+            <tr><td style="width:100px; color:#666; padding:6px 0;">姓名</td><td style="font-weight:bold; font-size:16px;">李辉辉</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">性别</td><td>男</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学院</td><td>生物科学学院</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">专业</td><td>生物工程（研究生）</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">19080112</span></td></tr>
+            <tr><td style="color:#666; padding:6px 0;">导师</td><td>李三智（教授）</td></tr>
+        `;
+    } else if (query === '陈志勇') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 物业人员档案</span>
+            <span style="float:right; font-size:12px; color:#888;">查询时间：${new Date().toLocaleString('zh-CN')}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+            <tr><td style="width:100px; color:#666; padding:6px 0;">姓名</td><td style="font-weight:bold; font-size:16px;">陈志勇</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">性别</td><td>男</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">年龄</td><td>58岁</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">岗位</td><td>保安（夜间安全巡检）</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">工号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">WY0129</span></td></tr>
+            <tr><td style="color:#666; padding:6px 0;">所属单位</td><td>海思校园物业</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">负责区域</td><td>实验楼A座、B座</td></tr>
+          </table>
+          <div style="border-top:1px solid #e0d8b0; margin-top:14px; padding-top:12px;">
+            <span class="clickable-clue" id="clue-chen" style="color:#1a6fb5; cursor:pointer; border-bottom:1px dashed #1a6fb5;">📎 查看加密巡查记录（需权限确认）</span>
+            <div id="chen-record-result" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      `;
+      document.getElementById('clue-chen')?.addEventListener('click', ()=>{
+        const idPrompt = prompt('请输入您的注册id查看加密档案：');
+        if (idPrompt === GameState.playerId) {
+          document.getElementById('chen-record-result').innerHTML = `
+            <div style="background:#f4ecd8; border:1px solid #c0b898; border-radius:4px; padding:14px; margin-top:8px; font-family:monospace; font-size:13px; line-height:1.8;">
+              <strong>📄 实验楼B座巡查记录</strong><br>
+              <span style="color:#888;">巡查人：陈志勇 | 工号：WY0129 | 日期：xx23年9月26日</span>
+              <hr style="border-color:#c0b898;">
+              <p>21:30 — 开始巡查A座</p>
+              <p>22:30 — A座巡查结束，一切正常，消防设施正常</p>
+              <p>22:40 — 通过1楼连廊前往B座。B座中控系统显示7楼排风口存在故障</p>
+              <p>22:43 — 通过B座3号电梯上至七楼，查看排风口，发现对面窗户打开，雨水通过窗口吹入室内导致排风口故障</p>
+              <p>22:45 — 关闭窗户时发现异常卡死，窗外空调外机有明显损坏痕迹。报送异常事件</p>
+              <p style="color:#c0392b;">22:50 — 下楼后确认B座中庭发生坠楼事件，立即向上汇报并做应急处理</p>
+              <p>22:52 — 清退7楼滞留人员共6人（实验室5人，教师办公室1人）</p>
+              <p>23:04 — 报告事故，配合封锁实验楼B座</p>
+            </div>
+          `;
+          
+        } else {
+          alert('权限不足，无法查看加密档案。');
+        }
+      });
+    } else if (query === '赵金' || query === '22080143') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 在校人员档案</span>
+            <span style="float:right; font-size:12px; color:#888;">查询时间：${new Date().toLocaleString('zh-CN')}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px;">
+            <tr><td style="width:100px; color:#666; padding:6px 0;">姓名</td><td style="font-weight:bold; font-size:16px;">赵金</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">性别</td><td>女</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学院</td><td>生物科学学院</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">专业</td><td>生物工程（本科）</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">学号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">22080143</span></td></tr>
+            <tr><td style="color:#666; padding:6px 0;">宿舍</td><td>东区 A幢 1102</td></tr>
+            <tr><td style="color:#666; padding:6px 0;">导师</td><td><span style="color:#888;">暂未分配</span></td></tr>
+          </table>
+        </div>
+      `;
+    } else if (query === '杨昕') {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 查询结果</span>
+          </div>
+          <p style="color:#888; font-style:italic; text-align:center; padding:20px 0;">查无此人。请确认姓名或学号是否正确。</p>
+        </div>
+      `;
+    } else {
+      resDiv.innerHTML = `
+        <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
+          <div style="border-bottom:1px solid #e0d8b0; padding-bottom:10px; margin-bottom:14px;">
+            <span style="font-size:18px; font-weight:bold; color:#1a3a5c;">📋 查询结果</span>
+          </div>
+          <p style="color:#888; font-style:italic; text-align:center; padding:20px 0;">未找到匹配的档案信息。</p>
+        </div>
+      `;
+    }
+  }
+
+  // ---------- 论坛 ----------
+  function openForumSystem(topic) {
+    let html = `<h3>💬 学生论坛</h3><input id="forum-search" placeholder="搜索帖子..." style="width:70%;"> <button id="forum-btn">搜索</button><div id="forum-area"></div>`;
+    const modal = createModal('学生论坛', html);
+    const fInput = modal.querySelector('#forum-search');
+    const fBtn = modal.querySelector('#forum-btn');
+    const fArea = modal.querySelector('#forum-area');
+    fBtn.onclick = ()=> searchForum(fInput.value.trim(), fArea);
+    if (topic) { fInput.value = topic; searchForum(topic, fArea); }
+  }
+  function searchForum(kw, area) {
+    const k = kw.toLowerCase();
+    if (k.includes('实验楼')||k.includes('b座')) {
+  area.innerHTML = `
+    <div class="post-item">
+      <b>帖子编号：92701 </b><br>
+      <b>标题：实验楼B座发生什么了，看到了好多帽子在那边？</b><br>
+      <small>发帖人：匿名 | 发帖时间：xx23年9月27日</small>
+      <div class="comment">评论1：我还在图书馆自习呢，突然看到学校公告，是哪个实验室出问题了吗？</div>
+      <div class="comment">评论2：B座化工院的实验室吧，已经不是第一次出实验事故了。</div>
+      <div class="comment">评论3：两年前化工院还炸了个实验室来着，当时实验楼冒了一上午浓烟，我师姐冒死回实验室抢救电脑里的成果。</div>
+      <div class="comment">评论4：奇怪，今天打算在五楼通宵呢，刚按照保安要求撤回宿舍，也没有听到爆炸声</div>
+      <div class="comment">评论5：今天雷阵雨啊，可能被当成雷声了，难怪实验楼<strong>门禁</strong>刷脸没反应，我还以为是门禁坏了。</div>
+      <div class="comment">评论6：不是啊，我听我导说是七楼有人321了</div>
+      <div class="comment">评论7：？？？什么情况，jump了吗？好可怜，是科研压力太大。。。</div>
+      <div class="comment">评论8：七楼是生科院吧，盛产科研牛马</div>
+      <div class="comment">评论9：上次学术不端的事，似乎也是sk院的吧</div>
+      <div class="comment">评论10：这都<strong>凌晨</strong>了，大半夜怎么都不睡觉啊</div>
+      <div style="color:#c0392b;font-weight:bold;">学术论坛管理机器人: 此贴涉及违规言论，已禁止评论与转发功能</div>
+    </div>
+  `;
+}
+    else if (k.includes('学术不端')) {
+  area.innerHTML = `
+    <div class="post-item">
+      <b>帖子编号：507101 </b><br>
+      <b>标题：最近是在查学术不端吗？</b><br>
+      <small>发帖人：匿名 | 发帖时间：xx23年5月7日</small>
+      <div class="comment">评论1：巡视组来了，我老板这两天说话都不敢太大声</div>
+      <div class="comment">评论2：能不能举报某位超级无敌宇宙大牛</div>
+      <div class="comment">评论3：你是想举报咱们大三哥吗？</div>
+      <div class="comment">评论4：生科院那位？之前在会议上见过他，人挺好</div>
+      <div class="comment">评论5：那是对外人好，他自己的学生说活在奴隶时代</div>
+      <div class="comment">评论6：学术水平很一般啊，某更大的牛dis过他好多次，谁知道他成果怎么来的？</div>
+      <div class="comment">评论7：或许是卖钩子</div>
+      <div class="comment">评论8：又开始钩子文学了（bushi</div>
+      <div class="comment">评论9：可不止学术不端【附上照片：内容为一位教授模样的人在收受贿赂】</div>
+      <div class="comment">评论10：这么炸裂的照片哪里来的，我嘞个豆</div>
+      <div style="color:#c0392b;font-weight:bold;">学术论坛管理机器人: 此贴涉及违规言论，已禁止评论与转发功能</div>
+    </div>
+  `;
+  }
+    else if (k.includes('a幢')||k.includes('一闪亮金晶')) {
+  area.innerHTML = `
+    <div class="post-item">
+      <b>帖子编号：113001 </b><br>
+      <b>标题:A幢有没有人想换宿舍啊</b><br>
+      <small>发帖人：一闪亮金晶 | 发帖时间：xx22年11月30日</small>
+      <div class="comment">贴主：和舍友闹掰了，想找个A幢的换宿舍</div>
+      <div class="comment">AAA中介小A：校外临地铁房源，月租仅需三位数，咨询电话188xxxx8818</div>
+      <div class="comment">评论3：可以在宿舍管理平台登记下，那个上面有信息</div>
+      <div class="comment">帖主：同学，你有那个平台网址吗?我找不到入口</div>
+      <div class="comment">评论5：去校园资讯平台搜一下，应该有相关公告</div>
+      <div class="comment">帖主：谢谢同学</div>
+    </div>
+  `;
+  }
+    else if (k.includes('大三哥')) {
+  area.innerHTML = `
+    <div class="post-item">
+      <b>帖子编号：61801 </b><br>
+      <b>标题：大三哥的课给分高吗</b><br>
+      <small>发帖人：匿名 | 发帖时间：xx23年6月18日</small>
+      <div class="comment">评论1：他从不来上课的，上学期选他的课只在结课时见过一次</div>
+      <div class="comment">评论2：楼上说的对，基本都是硕博师姐师兄来上课</div>
+      <div class="comment">评论3：给分不知道咋样，但听说考试题和答案都是ai生成的！</div>
+      <div class="comment">评论4：怎会有如此混乱之课，或许可以求捞</div>
+      <div class="comment">评论5：不点名，很水，我上学期外专业选修他的课，没考试做了个PPT最后给的98分</div>
+      <div class="comment">评论6：sk院的选修会不会很难啊，文科生能选吗</div>
+      <div class="comment">评论7：并非都水，我们上上学期是考试来着，差点挂科</div>
+      <div class="comment">评论8：没有联系方式怎么求捞捏</div>
+      <div class="comment">评论8：用校内<strong>邮件系统</strong>给他发，但大概率不会回复</div>
+    </div>
+  `;
+  }
+    else if (k.includes('邮件系统')) {
+  area.innerHTML = `
+    <div class="post-item">
+      <b>帖子编号：21101 </b><br>
+      <b>标题：邮件系统初始密码是什么</b><br>
+      <small>发帖人：一闪亮金晶 | 发帖时间：xx23年2月11日</small>
+      <div class="comment">评论1：找辅导员重置了邮件系统密码，但疑似无人知道初始密码是什么</div>
+      <div class="comment">评论2：导员自己也不知道吗？何意味</div>
+      <div class="comment">评论3：好像就是学号</div>
+      <div class="comment">评论4：谢谢楼上，已经登录上了</div>
+    </div>
+  `;
+  }
+    else {
+        area.innerHTML = '<p style="color:#888;">未找到相关帖子，请尝试其他关键词。</p>';
+    }
+  }
+  
+  // ---------- 门禁 ----------
+function openDoorSystem() {
+  let html = `
+    <div style="background:#f0f2f5; font-family:'Microsoft YaHei','Segoe UI',sans-serif; min-height:420px;">
+      <!-- 顶部导航 -->
+      <div style="background:#1a3a5c; color:#fff; padding:12px 20px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:20px;">🚪</span>
+          <span style="font-size:15px; font-weight:bold; letter-spacing:1px;">长林河大学 · 智能门禁管理系统</span>
+        </div>
+        <div style="font-size:11px; color:#b0c7db;">
+          <span>🟢 系统运行中</span> &nbsp;|&nbsp; <span>管理员</span>
+        </div>
+      </div>
+      
+      <!-- 面包屑 -->
+      <div style="background:#fff; padding:10px 20px; font-size:12px; color:#666; border-bottom:1px solid #ddd;">
+        📍 门禁管理 &nbsp;›&nbsp; 通行记录查询
+      </div>
+      
+      <!-- 查询区域 -->
+      <div style="max-width:750px; margin:20px auto; padding:0 20px;">
+        
+        <!-- 查询条件卡片 -->
+        <div style="background:#fff; border-radius:8px; padding:20px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div style="border-bottom:2px solid #1a3a5c; padding-bottom:10px; margin-bottom:16px;">
+            <h3 style="margin:0; color:#1a3a5c; font-size:15px;">🔍 通行记录查询</h3>
+          </div>
+          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div style="flex:1; min-width:180px;">
+              <label style="font-size:12px; color:#888; display:block; margin-bottom:4px;">查询地点</label>
+              <select id="door-location" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:14px; background:#fff;">
+                <option value="">请选择</option>
+                <option value="行政楼">行政楼</option>
+                <option value="实验楼大厅">实验楼大厅</option>
+                <option value="实验楼B座">实验楼B座</option>
+                <option value="教学楼">教学楼</option>
+              </select>
+            </div>
+            <div style="flex:1; min-width:150px;">
+              <label style="font-size:12px; color:#888; display:block; margin-bottom:4px;">查询日期</label>
+              <input id="door-date" type="text" placeholder="格式：x月x日" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:14px; box-sizing:border-box;">
+            </div>
+            <div style="flex:1; min-width:130px;">
+              <label style="font-size:12px; color:#888; display:block; margin-bottom:4px;">时段</label>
+              <select id="door-time" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:14px; background:#fff;">
+                <option value="">请选择</option>
+                <option value="morning">上午 (8:00-12:00)</option>
+                <option value="afternoon">下午 (14:00-18:00)</option>
+                <option value="evening">晚间 (19:00-24:00)</option>
+                <option value="all">全部时段</option>
+              </select>
+            </div>
+            <div style="padding-top:18px;">
+              <button id="door-btn" style="background:#1a3a5c; color:#fff; border:none; padding:10px 24px; border-radius:4px; font-size:14px; font-weight:bold; cursor:pointer; white-space:nowrap;">🔍 查询</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 查询结果区域 -->
+        <div id="door-result" style="background:#fff; border-radius:8px; padding:20px; box-shadow:0 1px 4px rgba(0,0,0,0.06); min-height:150px;">
+          <div style="text-align:center; color:#bbb; padding:40px 0;">
+            <span style="font-size:40px;">📋</span>
+            <p style="margin-top:8px; font-size:13px;">请设置查询条件后点击查询按钮</p>
+            <p style="font-size:11px; color:#ddd;">示例：实验楼B座 · 9月26日 · 晚间</p>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  `;
+
+  const modal = createModal('🚪 门禁管理系统', html);
+
+  modal.querySelector('#door-btn').onclick = ()=>{
+    const location = modal.querySelector('#door-location').value;
+    const date = modal.querySelector('#door-date').value.trim();
+    const time = modal.querySelector('#door-time').value;
+    const resultDiv = modal.querySelector('#door-result');
+
+    if ((date.includes('9月26') || date.includes('9.26')) && location.includes('B座')) {
+      resultDiv.innerHTML = `
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1a3a5c; padding-bottom:10px; margin-bottom:14px;">
+            <div>
+              <h4 style="margin:0; color:#1a3a5c;">📊 通行记录</h4>
+              <span style="font-size:11px; color:#888;">实验楼B座 · 9月26日 · 22:00-23:00</span>
+            </div>
+            <span style="background:#27ae60; color:#fff; padding:4px 10px; border-radius:3px; font-size:10px;">查询成功</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px; min-width:550px;">
+              <thead>
+                <tr style="background:#f0ede0; color:#1a3a5c;">
+                  <th style="padding:10px; text-align:left; border-bottom:2px solid #1a3a5c;">序号</th>
+                  <th style="padding:10px; text-align:left; border-bottom:2px solid #1a3a5c;">通行时间</th>
+                  <th style="padding:10px; text-align:left; border-bottom:2px solid #1a3a5c;">姓名</th>
+                  <th style="padding:10px; text-align:left; border-bottom:2px solid #1a3a5c;">身份</th>
+                  <th style="padding:10px; text-align:center; border-bottom:2px solid #1a3a5c;">进入人数</th>
+                  <th style="padding:10px; text-align:left; border-bottom:2px solid #1a3a5c;">通行方向</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid #eee;">
+                  <td style="padding:10px;">1</td>
+                  <td style="padding:10px;"><span style="background:#f0ede0; padding:2px 6px; border-radius:2px; font-family:monospace;">19:50</span></td>
+                  <td style="padding:10px; font-weight:bold;">赵金</td>
+                  <td style="padding:10px;"><span style="background:#e8f4fd; padding:2px 8px; border-radius:3px; font-size:11px;">学生</span></td>
+                  <td style="padding:10px; text-align:center; font-weight:bold; color:#c0392b;">2人</td>
+                  <td style="padding:10px;"><span style="color:#27ae60;">⬆ 进入</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid #eee;">
+                  <td style="padding:10px;">3</td>
+                  <td style="padding:10px;"><span style="background:#f0ede0; padding:2px 6px; border-radius:2px; font-family:monospace;">21:13</span></td>
+                  <td style="padding:10px; font-weight:bold;">李三智</td>
+                  <td style="padding:10px;"><span style="background:#ffe8e0; padding:2px 8px; border-radius:3px; font-size:11px;">教职工</span></td>
+                  <td style="padding:10px; text-align:center; font-weight:bold; color:#c0392b;">2人</td>
+                  <td style="padding:10px;"><span style="color:#27ae60;">⬆ 进入</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid #eee; background:#fafaf5;">
+                  <td style="padding:10px;">2</td>
+                  <td style="padding:10px;"><span style="background:#f0ede0; padding:2px 6px; border-radius:2px; font-family:monospace;">21:48</span></td>
+                  <td style="padding:10px; font-weight:bold;">刘红</td>
+                  <td style="padding:10px;"><span style="background:#e8f4fd; padding:2px 8px; border-radius:3px; font-size:11px;">学生</span></td>
+                  <td style="padding:10px; text-align:center;">1人</td>
+                  <td style="padding:10px;"><span style="color:#27ae60;">⬆ 进入</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid #eee; background:#fafaf5;">
+                  <td style="padding:10px;">4</td>
+                  <td style="padding:10px;"><span style="background:#f0ede0; padding:2px 6px; border-radius:2px; font-family:monospace;">22:30</span></td>
+                  <td style="padding:10px; font-weight:bold;">陈志勇</td>
+                  <td style="padding:10px;"><span style="background:#fff3cd; padding:2px 8px; border-radius:3px; font-size:11px;">安保</span></td>
+                  <td style="padding:10px; text-align:center;">1人</td>
+                  <td style="padding:10px;"><span style="color:#27ae60;">⬆ 进入</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="background:#fff9f0; border-left:4px solid #e67e22; padding:12px 16px; margin-top:14px; border-radius:4px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+              <span style="font-size:18px;">⚠️</span>
+              <strong style="color:#c0392b;">异常事件</strong>
+            </div>
+            <p style="margin:4px 0; font-size:13px; line-height:1.8;">
+              <strong>22:30</strong> — 保安陈志勇进入B座开始例行巡逻<br>
+              <strong>22:35</strong> — 发现封闭窗户被打开，向下查看时发现<strong style="color:#c0392b;">有人坠楼</strong>
+            </p>
+          </div>
+          <div style="text-align:right; margin-top:12px; font-size:11px; color:#888;">
+            共查询到 <strong>4</strong> 条通行记录 &nbsp;|&nbsp; 查询时间：${new Date().toLocaleString('zh-CN')}
+          </div>
+        </div>
+      `;
+    } else {
+      resultDiv.innerHTML = `
+        <div style="text-align:center; padding:30px;">
+          <span style="font-size:36px;">📭</span>
+          <p style="color:#888; margin-top:10px;">未查询到符合条件的通行记录</p>
+          <p style="color:#bbb; font-size:12px;">提示：请尝试查询实验楼B座某时间的监控</p>
+        </div>
+      `;
+    }
+  };
+}
+
+  // ---------- 校园资讯 ----------
+  function openNewsSystem() {
+    let html = `
+      <div style="background:#fff; font-family:'SimSun','Microsoft YaHei',serif; min-height:500px;">
+        <!-- 顶部校名区 -->
+        <div style="background:linear-gradient(180deg, #8b1a1a 0%, #6b1010 100%); color:#fff; padding:12px 20px; display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div style="width:52px; height:52px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; color:#8b1a1a; font-weight:bold; border:2px solid #d4a017;">🌲</div>
+            <div>
+              <div style="font-size:22px; font-weight:bold; letter-spacing:3px; font-family:'KaiTi','STKaiti',serif;">长林河大学</div>
+              <div style="font-size:11px; letter-spacing:1px; color:#d0c8a0;">Changlinhe University</div>
+            </div>
+          </div>
+          <div style="text-align:right; font-size:12px; color:#d0c8a0;">
+            <div>求真 · 明德 · 力行</div>
+          </div>
+        </div>
+        
+        <!-- 导航栏 -->
+        <div style="background:#8b1a1a; color:#fff; padding:6px 20px; font-size:13px; letter-spacing:1px; border-top:1px solid #a05252; border-bottom:1px solid #a05252;">
+          首页 &nbsp;|&nbsp; 新闻中心 &nbsp;|&nbsp; 通知公告 &nbsp;|&nbsp; 学术动态 &nbsp;|&nbsp; 校园生活 
+        </div>
+        
+       <!-- 喜报横幅 -->
+       <div style="background:linear-gradient(90deg, #fff9e6, #fff3c0, #fff9e6); border:2px solid #d4a017; border-radius:8px; margin:18px 20px; padding:20px; text-align:center; position:relative;">
+         <div style="position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:#c0392b; color:#fff; padding:4px 20px; border-radius:14px; font-size:12px; letter-spacing:2px;">🏆 喜 报</div>
+         <h2 style="color:#8b1a1a; margin:10px 0 8px; font-size:22px; letter-spacing:1px;">热烈祝贺我校李三智教授团队</h2>
+         <p style="color:#5a3e0a; font-size:16px; margin:6px 0;">获得全球科研机构 <strong style="color:#c0392b; font-size:18px;">SHIT基金</strong> 赞助项目</p>
+         <p style="color:#888; font-size:12px; margin-top:10px;">发布日期：xx23年3月15日 &nbsp;|&nbsp; 来源：科研处</p>
+         <!-- 图片区 -->
+         <div style="width:80%; max-width:500px; margin:14px auto 0; text-align:center;">
+           <img src="images/lisanzhi.png" alt="李三智教授团队合影" style="width:100%; max-width:500px; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+         </div>
+       </div>
+        
+        <!-- 搜索栏 -->
+        <div style="display:flex; align-items:center; gap:10px; margin:0 20px 16px; padding:10px 16px; background:#f5f0e8; border-radius:6px;">
+          <span style="font-size:14px; color:#666;">🔍 站内搜索</span>
+          <input id="news-input" placeholder="输入关键词搜索通知/新闻..." style="flex:1; padding:8px 12px; border:1px solid #ccc; border-radius:4px; font-size:14px;">
+          <button id="news-btn" style="background:#8b1a1a; color:#fff; border:none; padding:8px 20px; border-radius:4px; cursor:pointer; font-weight:bold;">搜索</button>
+        </div>
+        
+        <!-- 搜索结果区 -->
+        <div id="news-area" style="margin:0 20px 20px; padding:16px; background:#fafaf5; border-radius:6px; min-height:120px; color:#888; font-size:13px;">
+          <p style="text-align:center;">🔍 请输入关键词搜索校内通知与新闻</p>
+        </div>
+        
+        <!-- 底部 -->
+        <div style="background:#f5f0e8; padding:12px 20px; text-align:center; font-size:11px; color:#999; border-top:1px solid #e0d8c0;">
+          © 长林河大学 党委宣传部 &nbsp;|&nbsp; 地址：长林市学府路1号 &nbsp;|&nbsp; 邮编：230001
+        </div>
+      </div>
+    `;
+    
+    const modal = createModal('长林河大学 · 校园资讯', html);
+    
+    modal.querySelector('#news-btn').onclick = ()=>{
+      const q = modal.querySelector('#news-input').value.trim().toLowerCase();
+      const a = modal.querySelector('#news-area');
+      
+      if (q.includes('李三智')) {
+        a.innerHTML = `
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#8b1a1a; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">通知公告</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx23年4月22日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">关于李三智教授团队申报《白蛋白高温升级分子切割技术》项目立项的公示</h3>
+            <p style="text-indent:2em; line-height:2;">各相关单位部门：</p>
+            <p style="text-indent:2em; line-height:2;">为进一步推动我校科研创新工作，鼓励科研团队积极开展前沿技术研究，根据《长林河大学科研项目立项申报管理办法》相关规定，现将李三智教授团队申报《白蛋白高温升级分子切割技术》项目立项的有关事项通知如下：</p>
+            <p style="font-weight:bold; margin:14px 0 8px;">一、项目基本信息</p>
+            <p style="padding-left:2em;">（一）项目名称：《白蛋白高温升级分子切割技术》</p>
+            <p style="padding-left:2em;">（二）项目参与人：李三智（教授）、李辉辉、常逸、刘红、胡晓新</p>
+            <p style="font-weight:bold; margin:14px 0 8px;">二、相关要求</p>
+            <p style="text-indent:2em; line-height:2;">（一）请各相关单位积极配合该项目立项申报的前期准备工作，为项目团队提供必要的支持与保障，确保申报材料按时、高质量完成。</p>
+            <p style="text-indent:2em; line-height:2;">（二）项目团队需严格按照科研项目申报规范，梳理项目研究目标、技术路线、预期成果等核心内容，于2023年4月30日前将完整申报材料报送至学校科研处6302办公室。</p>
+            <p style="text-indent:2em; line-height:2;">（三）若对该项目申报有疑问或建议，可通过校园门户系统或邮件系统与科研处联系。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">长林河大学科研处</p>
+            <p style="text-align:right; color:#888;">xx23年4月22日</p>
+          </div>
+        `;
+      }
+      else if (q.includes('海尔普斯')) {
+        a.innerHTML = `
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#8b1a1a; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">通知公告</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx23年6月2日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">关于长林河大学南部校舍扩建项目中标结果的公告</h3>
+            <p style="text-indent:2em; line-height:2;">各相关单位、潜在投标人：</p>
+            <p style="text-indent:2em; line-height:2;">根据我校招标管理办法《长林河大学工程项目招标管理实施细则》等相关规定，我校组织开展了南部校舍扩建项目（项目编号：CLHDX-JJ-2023-6）的公开招标工作。经评标委员会评审、公示等法定程序，确定<strong>海尔普斯建设有限公司</strong>为该项目中标单位。</p>
+            <p style="text-indent:2em; line-height:2;">本公告日期为七个工作日，中标单位请于本公告结束后3日内，于内部邮件系统进行确认，并携带相关材料到校园建设部办理合同签订事宜，逾期未办理视为自动放弃中标资格。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">长林河大学后勤管理处</p>
+            <p style="text-align:right; color:#888;">xx23年6月2日</p>
+          </div>
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px; margin-top:14px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#2980b9; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">新闻</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx21年10月10日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">我校校企携手育英才 励志助学启新程——长林河大学与海尔普斯集团举行励志奖学金签约捐赠仪式</h3>
+            <p style="text-indent:2em; line-height:2;">近日，<strong>长林河大学与海尔普斯集团海纳百川奖学金签约捐赠仪式</strong>在学校行政楼三楼会议室隆重举行。海尔普斯集团董事长王立、企业相关负责人，长林河大学副校长马丽霞、生物科技学院教授李三智及相关职能部门负责人、师生代表共同出席仪式，见证校企协同育人的重要时刻。</p>
+            <p style="text-indent:2em; line-height:2;">仪式上，李三智首先致辞，对捐资助学的善举表示衷心感谢。他指出，此次奖学金的设立，是深化校企合作、汇聚社会力量助力人才培养的重要举措，将为学校品学兼优、志存高远的学子提供坚实的成长支撑。在全体嘉宾的见证下，李三智教授与王立董事长共同签署奖学金捐赠协议，马丽霞副校长代表学校接受捐赠，并向集团颁发捐赠纪念证书。学生代表赵想在发言中表达了对捐赠企业和学校的诚挚谢意，承诺将珍惜这份荣誉与关怀，把资助转化为奋进动力，深耕专业学习、积极投身实践，以优异成绩回馈社会、传承爱心与责任。​
+未来，双方将以奖学金为纽带，进一步拓展在人才培养、实践教学、科研合作等领域的深度协作，共同构建校企协同育人的良好生态，为教育事业发展和产业升级贡献更大力量。仪式在热烈的掌声中圆满落幕。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">长林河大学党委宣传部</p>
+          </div>
+        `;
+      }
+      else if (q.includes('海纳百川')) {
+  a.innerHTML = `
+    <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+      <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+        <span style="background:#8b1a1a; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">通知公告</span>
+        <span style="color:#888; font-size:12px; margin-left:10px;">公示期：2023年6月7日-6月14日</span>
+      </div>
+      <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">2022-2023学年"海纳百川一等奖学金"获奖情况公示</h3>
+      <p style="text-indent:2em; line-height:2;">全校各单位、全体师生：</p>
+      <p style="text-indent:2em; line-height:2;">根据《长林河大学"海纳百川"系列奖学金评选办法》及2022-2023学年奖学金评选工作安排，经个人申报、学院初审、学校评审委员会复核等环节，确定以下两位同学为2022-2023学年"海纳百川一等奖学金"获奖人选。现将获奖情况公示如下：</p>
+      <p style="font-weight:bold; margin:14px 0 8px;">一、获奖人员信息</p>
+      <p style="padding-left:2em;">生物科技学院 <strong>常逸</strong> 海纳百川一等奖学金</p>
+      <p style="padding-left:2em;">生物科技学院 <strong>李辉辉</strong> 海纳百川一等奖学金</p>
+      <p style="font-weight:bold; margin:14px 0 8px;">二、公示时间</p>
+      <p style="padding-left:2em;">公示期为7天，自2023年6月7日起至2023年6月14日止。</p>
+      <p style="font-weight:bold; margin:14px 0 8px;">三、异议处理</p>
+      <p style="text-indent:2em; line-height:2;">公示期间，如对获奖人员名单有异议，请以书面形式向校学生工作处提出，可发送至学工处邮件系统或递交纸质材料至6016办公室。</p>
+      <p style="text-align:right; margin-top:20px; color:#888;">长林河大学学生工作处</p>
+      
+      <!-- 奖学金申请办法链接 -->
+      <div style="border-top:1px solid #e0d8b0; margin-top:16px; padding-top:14px; text-align:center;">
+        <span id="scholarship-link" style="color:#1a6fb5; cursor:pointer; border-bottom:1px dashed #1a6fb5; font-size:14px;">
+          📎 点击查看：本科生学术奖学金申请办法
+        </span>
+      </div>
+    </div>
+  `;
+  
+  // 绑定点击事件
+  document.getElementById('scholarship-link')?.addEventListener('click', ()=>{
+    createModal('本科生学术奖学金申请办法', `
+      <div style="background:#fdf8ed; border:2px solid #c0b898; border-radius:4px; padding:30px 28px; font-family:'SimSun','KaiTi','Microsoft YaHei',serif; color:#2c1a0a; line-height:2.2; box-shadow:inset 0 0 30px rgba(180,160,120,0.3);">
+        <h3 style="text-align:center; color:#8b1a1a; margin-bottom:20px; font-size:18px; letter-spacing:2px;">本科生学术奖学金申请办法（精简版）</h3>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第一章 总则</p>
+        <p style="text-indent:2em;"><strong>第一条</strong> 为激励我校本科生勤学钻研、积极参与学术科研与科创竞赛，表彰学业优秀、成果突出的学生，特设立本奖学金。</p>
+        <p style="text-indent:2em;"><strong>第二条</strong> 适用对象：我校全日制大二、大三、大四普通本科在校生，学籍正常、无违纪处分记录。</p>
+        <p style="text-indent:2em;"><strong>第三条</strong> 评选坚持公平、公正、公开、择优原则，综合学业成绩、学术成果、竞赛表现评定。</p>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第二章 基本申请条件</p>
+        <p style="text-indent:2em;"><strong>第四条</strong> 申请者须同时满足以下条件：</p>
+        <p style="text-indent:2em;">1. 品行端正、遵纪守法，在校无任何违纪、失信、不良舆情记录。</p>
+        <p style="text-indent:2em;">2. 学业成绩优良，参评学年绩点≥3.0（4.0满分），无挂科、补考、重修记录。</p>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第三章 评优核心条件（满足其一即可参评）</p>
+        <p style="text-indent:2em;"><strong>第五条</strong> 符合基本条件，且具备以下任意一项学术或科创成果，可参与评选：</p>
+        <p style="text-indent:2em;">1. <strong>论文成果：</strong>以第一作者、我校为第一单位，在正规期刊发表专业相关论文，可在芝网、万芳、为普等数据库检索，无学术不端。</p>
+        <p style="text-indent:2em;">2. <strong>竞赛获奖：</strong>在校期间获得校级及以上学科竞赛、创新创业大赛、专业技能比赛有效奖项。</p>
+        <p style="text-indent:2em;">3. <strong>个人荣誉：</strong>在第六学期前获得"明日之星"或优秀学生干部等校级以上荣誉称号。</p>
+        <p style="text-indent:2em;">4. <strong>科创成果：</strong>参与校级及以上科研课题顺利结题；或获得专利授权。</p>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第四章 优先与否决规则</p>
+        <p style="text-indent:2em;"><strong>第六条</strong> <strong>优先参评：</strong>发表核心期刊论文、获省级及以上竞赛高等级奖项、学业排名靠前且兼具多项科研科创成果者优先。</p>
+        <p style="text-indent:2em;"><strong>第七条</strong> <strong>一票否决：</strong>存在挂科记录、材料造假、学术不端、在校违纪处分、失信失德行为的，取消参评资格。</p>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第五章 申报与评选流程</p>
+        <p style="text-indent:2em;"><strong>第八条</strong> <strong>申报材料：</strong>奖学金申请表、教务盖章成绩单、论文/获奖/专利等成果佐证材料、个人成果简介。</p>
+        <p style="text-indent:2em;"><strong>第九条</strong> <strong>评选流程：</strong>个人申报→班级初审→学院复审→公示3个工作日→学校备案确定获奖名单。</p>
+        
+        <p style="font-weight:bold; margin:16px 0 8px; border-bottom:1px solid #c0b898; padding-bottom:4px;">第六章 奖励与附则</p>
+        <p style="text-indent:2em;"><strong>第十条</strong> <strong>奖励设置：</strong>设一、二、三等奖及优秀奖，发放荣誉证书及对应奖金，成果记入综合素质档案。弄虚作假者撤销荣誉、追回奖金并追责。</p>
+        <p style="text-indent:2em;"><strong>第十一条</strong> 本办法由学校学生工作处、教务处负责解释，自发布之日起施行。</p>
+        
+        <p style="text-align:right; margin-top:30px; color:#555;">学生工作处</p>
+        <p style="text-align:right; color:#555;">XXXX年XX月XX日</p>
+      </div>
+    `);
+  });
+}
+      else if (q.includes('明日之星')) {
+        a.innerHTML = `
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#2980b9; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">新闻 · 人物风采</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx23年3月28日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">生物科技学院明日之星：科研写作齐奋进，全面发展绽芳华</h3>
+            <p style="text-indent:2em; line-height:2;">在长林河大学生物科技学院，有这样一位"宝藏学子"——2021级的刘红同学。虽刚步入大二，她却在科研领域崭露头角，在文字世界挥洒才华，在运动赛场挥洒汗水，在志愿一线传递温暖，以"多面开花"的成长姿态，成为校园里名副其实的优秀榜样。</p>
+            <p style="font-weight:bold; margin:14px 0 8px;">科研路上的"追光者"：大二已登核心期刊</p>
+            <p style="text-indent:2em; line-height:2;">“对生物分子机制的好奇，是我科研路上的第一束光。” 谈及科研初心，刘红眼中满是热忱。自入学以来，她便主动加入学院李三智教授的科研团队，从整理实验数据、查阅文献资料做起，一点点积累科研经验。面对复杂的实验流程与反复的数据分析，她从不懈怠，常常在实验室待到深夜，只为攻克一个技术难题。
+凭借这份执着与钻研，刘红在短短一年多时间里收获颇丰 —— 截至目前，她已以第一作者或参与作者身份，在<strong>comic</strong>、<strong>strange</strong>以及<strong>silence</strong>等业内核心期刊发表论文十余篇，研究内容聚焦于高分子白蛋白控温变异检测技术，部分成果还得到了团队导师与同行的认可。“刘红同学不仅学习能力强，还具备极强的科研悟性与抗压能力，是团队里的年轻力量。” 李三智教授这样评价她。</p>
+            <p style="text-indent:2em; line-height:2;">走进她的宿舍，仿佛走进了知识的海洋。最显眼的便是书架上那本被翻得卷边的英文原版书，墨绿色封面，烫金书名已经有些模糊。书桌便签抄着一句哲思：<strong>"自然界万物相互依存，从无孤立存续。"</strong> 纸角随手画了一只振翅的知更鸟，安静落在书页旁。</p>
+            <p style="text-indent:2em; line-height:2;">刘红说：“我很喜欢这本书的作者，她总在迷茫时带给我力量。在生物学的研究中也是同理，掌握科技不是为了征服自然，而是要与自然和谐共生。”</p>
+            <p style="text-indent:2em; line-height:2;">这份对热爱的坚守，也延伸到生活的方方面面。在运动赛场上，她曾代表学院参加校运会，在接力赛中斩获佳绩。而在志愿一线，她长期参与 校园图书整理、社区科普宣讲等志愿活动，去年冬天，她还牵头组织了生物科普进社区活动，带着精心准备的实验器材与科普手册，为社区小朋友讲解微生物知识，因表现突出，被评为校级优秀志愿者。</p>
+            <p style="text-indent:2em; line-height:2;">刘红同学是全面发展的典型代表 —— 她既能沉下心做科研、写文章，也能积极参与体育锻炼与志愿活动，始终以饱满的热情对待学习与生活，为身边同学树立了很好的榜样。如今，这位多面开花的学子，仍在以自己的节奏稳步前行，用热爱与坚持，书写着属于自己的青春华章。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">记者：校报编辑部</p>
+          </div>
+        `;
+      }
+      else if (q.includes('宿舍管理')) {
+        a.innerHTML = `
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#8b1a1a; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">通知公告</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx20年9月1日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">关于宿舍管理平台上线运行的通知</h3>
+            <p style="text-indent:2em; line-height:2;">自xx20年起，宿舍退宿及调换宿舍不再进行线下申请，全部转移至线上宿舍管理平台办理。请登录平台查看具体内容。</p>
+            <p style="color:#888; font-size:12px;">具体流程请进入网站<strong>(vvv.dormitary_admin.com)</strong>内部查看。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">长林河大学后勤管理处</p>
+          </div>
+        `;
+      }
+      else if (q.includes('白蛋白高温升级分子切割技术')) {
+        a.innerHTML = `
+          <div style="background:#fff; border:1px solid #e0d8b0; border-radius:6px; padding:16px;">
+            <div style="border-bottom:2px solid #8b1a1a; padding-bottom:10px; margin-bottom:14px;">
+              <span style="background:#8b1a1a; color:#fff; padding:3px 10px; border-radius:3px; font-size:11px;">通知公告</span>
+              <span style="color:#888; font-size:12px; margin-left:10px;">发布日期：xx21年12月24日</span>
+            </div>
+            <h3 style="color:#1a3a5c; text-align:center; margin:12px 0;">关于白蛋白高温升级分子切割技术项目的介绍</h3>
+            <p style="text-indent:2em; line-height:2;">此项目是由李三智教授工作室与海尔普斯集团合作的项目，目前已申报SHIT基金支持。</p>
+            <p style="text-align:center; font-weight:bold; margin:16px 0; font-size:15px;">联系电话：<span style="background:#f0ede0; padding:4px 10px; border-radius:4px; font-family:monospace;">09xx-xxxxxxx</span></p>
+            <p style="color:#888; font-size:12px;">详细内容请联系李三智教授团队。</p>
+            <p style="text-align:right; margin-top:20px; color:#888;">长林河大学学术管理中心</p>
+          </div>
+        `;
+      }
+      else {
+        a.innerHTML = '<p style="text-align:center;color:#888;padding:30px;">未找到相关内容。请尝试其他关键词。</p>';
+      }
+    };
+  }
+
+  function openDormPlatform() {
+  const html = `
+    <div style="background:#f5f0e8; font-family:'Microsoft YaHei','SimSun',sans-serif; min-height:400px;">
+      <!-- 顶部导航 -->
+      <div style="background:#1a3a5c; color:#fff; padding:12px 20px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <span style="font-size:20px;">🏠</span>
+          <span style="font-size:16px; font-weight:bold; letter-spacing:1px;">长林河大学宿舍管理平台</span>
+        </div>
+        <div style="font-size:12px; color:#b0c7db;">
+          <span>👤 管理员</span> &nbsp;|&nbsp; <span>退出登录</span>
+        </div>
+      </div>
+      
+      <!-- 面包屑导航 -->
+      <div style="background:#fff; padding:10px 20px; font-size:13px; color:#666; border-bottom:1px solid #ddd;">
+        📍 首页 &nbsp;›&nbsp; 宿舍调换申请 &nbsp;›&nbsp; <span style="color:#1a3a5c;">申请记录详情</span>
+      </div>
+      
+      <!-- 主体内容 -->
+      <div style="padding:20px; max-width:700px; margin:0 auto;">
+        
+        <!-- 学生信息卡片 -->
+        <div style="background:#fff; border-radius:8px; padding:20px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+          <div style="border-bottom:2px solid #1a3a5c; padding-bottom:12px; margin-bottom:16px;">
+            <h3 style="color:#1a3a5c; margin:0; font-size:16px;">📋 申请人信息</h3>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px; line-height:2.4;">
+            <tr>
+              <td style="width:90px; color:#888; padding:4px 0;">姓名</td>
+              <td style="font-weight:bold; font-size:15px;">赵金</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">学号</td>
+              <td><span style="background:#f0ede0; padding:3px 8px; border-radius:3px; font-family:monospace;">22080143</span></td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">学院</td>
+              <td>生物科学学院</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">专业</td>
+              <td>生物工程（本科）</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">当前宿舍</td>
+              <td><strong>东区 A幢 1102</strong></td>
+            </tr>
+          </table>
+        </div>
+        
+        <!-- 申请详情卡片 -->
+        <div style="background:#fff; border-radius:8px; padding:20px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+          <div style="border-bottom:2px solid #c0392b; padding-bottom:12px; margin-bottom:16px;">
+            <h3 style="color:#c0392b; margin:0; font-size:16px;">🔄 换宿申请详情</h3>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px; line-height:2.4;">
+            <tr>
+              <td style="width:90px; color:#888; padding:4px 0;">申请编号</td>
+              <td><span style="background:#f0ede0; padding:3px 8px; border-radius:3px; font-family:monospace;">HS-2022-1130-001</span></td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">申请时间</td>
+              <td>2022年11月30日 14:22</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">申请类型</td>
+              <td><span style="background:#ffeaa7; padding:3px 8px; border-radius:3px; font-size:12px;">宿舍调换</span></td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0; vertical-align:top;">申请原因</td>
+              <td style="line-height:1.8; padding:8px 0;">
+                <div style="background:#fff9f0; border-left:3px solid #e67e22; padding:10px 14px; border-radius:4px;">
+                  与室友作息不合，希望调换至其他A幢宿舍。辅导员已确认A幢目前无空床位，建议通过平台自行联系其他有换宿意向的同学进行对换。
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">处理状态</td>
+              <td>
+                <span style="background:#ffeaa7; padding:4px 10px; border-radius:3px; font-size:12px; font-weight:bold;">⏳ 待对换</span>
+                <span style="color:#888; font-size:11px; margin-left:8px;">（等待匹配换宿对象）</span>
+              </td>
+            </tr>
+          </table>
+        </div>
+        
+        <!-- 期望条件卡片 -->
+        <div style="background:#fff; border-radius:8px; padding:20px; box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+          <div style="border-bottom:2px solid #2980b9; padding-bottom:12px; margin-bottom:16px;">
+            <h3 style="color:#2980b9; margin:0; font-size:16px;">🎯 期望换宿条件</h3>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:14px; line-height:2.4;">
+            <tr>
+              <td style="width:90px; color:#888; padding:4px 0;">目标区域</td>
+              <td>东区 A幢</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">期望楼层</td>
+              <td>不限</td>
+            </tr>
+            <tr>
+              <td style="color:#888; padding:4px 0;">备注</td>
+              <td style="color:#888;">希望新舍友作息规律，无其他特殊要求</td>
+            </tr>
+          </table>
+        </div>
+        
+        <!-- 底部提示 -->
+        <div style="text-align:center; padding:20px; color:#888; font-size:12px; margin-top:10px;">
+          <p>💡 提示：如需查看其他换宿登记信息，请在平台首页使用搜索功能。</p>
+          <p style="margin-top:6px;">系统版本 v2.1.3 &nbsp;|&nbsp; 长林河大学后勤管理处</p>
+        </div>
+        
+      </div>
+    </div>
+  `;
+  createModal('宿舍管理平台', html);
+}
+
+  // ---------- 邮件系统 ----------
+  // ---------- 邮件系统 ----------
+function openMailSystem() {
+  let html = `
+    <div style="background:#f5f5f5; font-family:'Microsoft YaHei','Segoe UI',sans-serif; min-height:480px;">
+      <!-- 邮箱顶部栏 -->
+      <div style="background:#1a3a5c; color:#fff; padding:10px 20px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:20px;">📧</span>
+          <span style="font-size:15px; font-weight:bold;">长林河大学邮件系统</span>
+        </div>
+        <span style="font-size:11px; color:#b0c7db;">安全连接 · SSL加密</span>
+      </div>
+      
+      <!-- 登录区域 -->
+      <div style="max-width:500px; margin:40px auto; background:#fff; border-radius:8px; box-shadow:0 2px 12px rgba(0,0,0,0.1); overflow:hidden;">
+        <div style="background:#f8f6f0; padding:16px 20px; border-bottom:1px solid #e0d8c0;">
+          <h3 style="margin:0; color:#1a3a5c; font-size:15px;">🔐 邮箱登录</h3>
+          <p style="margin:4px 0 0; font-size:11px; color:#888;">校内有效账号为学号/工号或邮箱地址</p>
+        </div>
+        <div style="padding:20px;">
+          <div style="margin-bottom:14px;">
+            <label style="font-size:13px; color:#555; display:block; margin-bottom:4px;">邮箱账号</label>
+            <input id="mail-account" type="text" placeholder="请输入学号/工号或邮箱地址" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:14px; box-sizing:border-box;">
+          </div>
+          <div style="margin-bottom:18px;">
+            <label style="font-size:13px; color:#555; display:block; margin-bottom:4px;">密码</label>
+            <input id="mail-pwd" type="password" placeholder="请输入密码" onclick="autoFillPwd()" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:14px; box-sizing:border-box;">
+          </div>
+          <button id="mail-login-btn" style="width:100%; padding:12px; background:#1a3a5c; color:#fff; border:none; border-radius:4px; font-size:15px; font-weight:bold; cursor:pointer;">登 录</button>
+          <div style="margin-top:12px; text-align:center; font-size:11px; color:#888;">
+            <span style="cursor:pointer;">忘记密码？</span> &nbsp;|&nbsp; <span style="cursor:pointer;">申请账号</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const loginModal = createModal('📧 邮件系统', html);
+
+  loginModal.querySelector('#mail-login-btn').onclick = ()=>{
+    const acc = loginModal.querySelector('#mail-account').value.trim();
+    const pwd = loginModal.querySelector('#mail-pwd').value.trim();
+
+    // 赵金邮箱
+    if (acc === '22080143' && pwd === '22080143') {
+      loginModal.remove();
+      openZhaojinMailbox();
+    }
+    // 刘红邮箱
+    else if (acc === 'RED_006@fmail.com' && pwd === '123456') {
+      loginModal.remove();
+      openLiuhongMailbox();
+    }
+    // 李三智邮箱
+    else if ((acc === '99080102' || acc === 'ThirdLee@edumail.com') && pwd === 'lihuihui990407') {
+      loginModal.remove();
+      openLisanzhiMailbox();
+    }
+    else {
+      alert('⚠️ 登录失败\n账号或密码错误，请重试。');
+    }
+  };
+}
+
+// ========== 赵金邮箱 ==========
+function openZhaojinMailbox() {
+  const html = `
+    <div style="background:#fff; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.08); overflow:hidden;">
+      <div style="background:#f0ede0; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ddd;">
+        <div style="display:flex; gap:16px;">
+          <span style="font-weight:bold; color:#1a3a5c;">📬 收件箱</span>
+          <span style="color:#888; font-size:12px;">赵金 &lt;22080143@clh.edu.cn&gt;</span>
+        </div>
+        <div style="display:flex; gap:10px; font-size:12px;">
+          <span style="cursor:pointer; color:#1a6fb5;">↩ 回复</span>
+          <span style="cursor:pointer; color:#1a6fb5;">↪ 转发</span>
+          <span style="cursor:pointer; color:#c0392b;">🗑 删除</span>
+        </div>
+      </div>
+      <div style="padding:0;">
+        <div style="padding:14px 16px; border-bottom:1px solid #eee; background:#fffef5;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:bold; color:#333;">RED_006@fmail.com</span>
+            <span style="font-size:11px; color:#888;">未读</span>
+          </div>
+          <div style="margin-top:4px; font-size:13px; color:#555;">我想我们之间有些误会，今晚回去后一定要和你解释清楚...</div>
+          <div style="margin-top:4px; font-size:11px; color:#999;">很抱歉你上次发给我的材料我没收到，这是我的新邮箱，可以通过这个和我联系。</div>
+        </div>
+        <div style="padding:14px 16px; color:#888; font-size:12px; text-align:center;">共 1 封邮件</div>
+      </div>
+    </div>
+  `;
+  createModal('📧 赵金邮箱 - 收件箱', html);
+}
+
+// ========== 刘红邮箱 ==========
+function openLiuhongMailbox() {
+  let currentTab = 'inbox';
+  
+  const html = `
+    <div style="background:#fff; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.08); overflow:hidden;">
+      <div style="background:#f0ede0; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ddd;">
+        <div style="display:flex; gap:16px;">
+          <span style="font-weight:bold; color:#1a3a5c;">📬 邮箱</span>
+          <span style="color:#888; font-size:12px;">RED_006@fmail.com</span>
+        </div>
+        <div style="display:flex; gap:6px; font-size:12px;">
+          <span id="tab-inbox" style="cursor:pointer; padding:4px 10px; background:#1a3a5c; color:#fff; border-radius:3px;">收件箱</span>
+          <span id="tab-sent" style="cursor:pointer; padding:4px 10px; color:#1a6fb5; border-radius:3px;">发件箱</span>
+        </div>
+      </div>
+      <div id="liuhong-mail-content" style="min-height:200px;"></div>
+    </div>
+  `;
+  
+  const modal = createModal('📧 刘红邮箱', html);
+  
+  function showInbox() {
+    document.getElementById('liuhong-mail-content').innerHTML = `
+      <div>
+        <div style="padding:14px 16px; border-bottom:1px solid #eee; background:#fffef5;">
+          <span style="font-weight:bold;">changlinhe@edumail.com</span>
+          <span style="font-size:11px; color:#888; float:right;">已读</span>
+          <br><span style="font-size:13px;">已查收您的奖学金申请报告，请等待2-7个工作日回复。</span>
+        </div>
+        <div style="padding:14px 16px; border-bottom:1px solid #eee; background:#fffef5;">
+          <span style="font-weight:bold;">textural@fmail.com</span>
+          <span style="font-size:11px; color:#888; float:right;">已读</span>
+          <br><span style="font-size:13px;">Thank you for subscribing, dear user Yang Xin. Your subscription is now active. Thank you for your support. To upgrade your plan, please click the link below for more details.</span>
+        </div>
+        <div style="padding:14px 16px; border-bottom:1px solid #eee; background:#fffef5;">
+          <span style="font-weight:bold;">ThirdLee@edumail.com</span>
+          <span style="font-size:11px; color:#888; float:right;">已读</span>
+          <br><span style="font-size:13px;">小刘，我明白你的诉求，这些事情是我做的不对，希望你能给我一个机会，今晚十点来我办公室，我们讨论一下这个问题，好吗？</span>
+        </div>
+        <div style="padding:14px 16px; background:#fff;">
+          <span style="font-weight:bold;">JING123@edumail.com</span>
+          <span style="font-size:11px; color:#c0392b; float:right;">● 未读</span>
+          <br><span style="font-size:13px;">数据发你了，别忘了下载 📎 高温白蛋白分子材料.rar</span>
+        </div>
+      </div>
+    `;
+  }
+  
+  function showSent() {
+    document.getElementById('liuhong-mail-content').innerHTML = `
+      <div>
+        <div style="padding:14px 16px; border-bottom:1px solid #eee;">
+          <span style="font-weight:bold;">发送至：changlinhe@edumail.com</span><br>
+          <span style="font-size:13px;">举报材料.zip 📎 <span style="color:#1a6fb5; cursor:pointer;" id="open-zip">点击查看</span></span>
+        </div>
+        <div style="padding:14px 16px;">
+          <span style="font-weight:bold;">发送至：JING123@edumail.com</span><br>
+          <span style="font-size:13px;">你不用来劝我，我是为我自己讨回公道，鹿死谁手还未可知。</span>
+        </div>
+      </div>
+    `;
+    
+    setTimeout(() => {
+      // 压缩文件：输入密码后展示举报材料，其中包含可点击的毕业论文链接
+      document.getElementById('open-zip')?.addEventListener('click', ()=>{
+        const pwd = prompt('该压缩文件已加密，请输入密码：');
+        if (pwd && pwd.toLowerCase() === 'rachel') {
+          createModal('📦 举报材料', `
+            <div style="line-height:2;">
+              <p><strong>内容1：</strong>海尔普斯违规与李三智合作项目.pdf</p>
+              <p><strong>内容2：</strong>李三智多次学术造假记录.pdf</p>
+              <p><strong>内容3：</strong>李三智优待亲友为特定关系人利益输送.pdf</p>
+              <p><strong>附件：</strong>📎 <span style="color:#1a6fb5; cursor:pointer; border-bottom:1px dashed #1a6fb5;" id="open-thesis-from-material">李三智毕业论文.pdf（点击查看）</span></p>
+            </div>
+          `);
+          
+          // 绑定举报材料中的毕业论文链接
+          setTimeout(() => {
+            document.getElementById('open-thesis-from-material')?.addEventListener('click', ()=>{
+              createModal('📄 毕业论文', `
+                <div style="font-family:'SimSun',serif; line-height:2; padding:10px;">
+                  <h3 style="text-align:center;">长林河大学博士毕业论文</h3>
+                  <p><strong>题目：</strong>蛋白n螺旋结构、高温变异与分子间重组</p>
+                  <p><strong>作者：</strong>李三智</p>
+                  <p><strong>答辩时间：</strong>xx99年4月7日</p>
+                  <hr>
+                  <h4>致谢</h4>
+                  <p style="text-indent:2em;">本论文的完成，要感谢我的导师、家人和同窗。论文完成之日，恰逢我儿子辉宝的生日，特以此文献给他。</p>
+                </div>
+              `);
+            });
+          }, 100);
+        } else if (pwd) {
+          alert('密码错误，无法解压。');
+        }
+      });
+    }, 200);
+  }
+  
+  // 默认显示收件箱
+  showInbox();
+  
+  // 标签切换
+  document.getElementById('tab-inbox')?.addEventListener('click', ()=>{
+    document.getElementById('tab-inbox').style.background = '#1a3a5c';
+    document.getElementById('tab-inbox').style.color = '#fff';
+    document.getElementById('tab-sent').style.background = 'transparent';
+    document.getElementById('tab-sent').style.color = '#1a6fb5';
+    showInbox();
+  });
+  
+  document.getElementById('tab-sent')?.addEventListener('click', ()=>{
+    document.getElementById('tab-sent').style.background = '#1a3a5c';
+    document.getElementById('tab-sent').style.color = '#fff';
+    document.getElementById('tab-inbox').style.background = 'transparent';
+    document.getElementById('tab-inbox').style.color = '#1a6fb5';
+    showSent();
+  });
+}
+
+// ========== 李三智邮箱 ==========
+function openLisanzhiMailbox() {
+  const html = `
+    <div style="background:#fff; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.08); overflow:hidden;">
+      <div style="background:#f0ede0; padding:10px 16px; border-bottom:1px solid #ddd;">
+        <span style="font-weight:bold; color:#1a3a5c;">📬 收件箱</span>
+        <span style="color:#888; font-size:12px; margin-left:12px;">ThirdLee@edumail.com</span>
+      </div>
+      <div style="padding:14px 16px; border-bottom:1px solid #eee; background:#fffef5;">
+        <span style="font-weight:bold;">gaofeng@herpsmail.com</span>
+        <span style="font-size:11px; color:#888; margin-left:8px;">已读</span>
+        <br>
+        <span style="font-size:13px;">集团这边也收到那份材料了，你要处理好这个问题，尤其是南部校舍，千万不能扩大，否则都要倒霉，我暂时压下这件事，你要谨处理慎，我今晚9点去学校与你细谈。</span>
+      </div>
+      <div style="padding:14px 16px; background:#fffef5;">
+        <span style="font-weight:bold;">RED_006@fmail.com</span>
+        <span style="font-size:11px; color:#888; margin-left:8px;">已读</span>
+        <br>
+        <span style="font-size:13px;">若要人不知，除非己莫为</span>
+      </div>
+      <div id="unknown-mail-area" style="text-align:center; padding:20px; color:#888; font-size:13px;">
+        <span>⏳ 正在同步邮件...</span>
+      </div>
+    </div>
+  `;
+  
+  const modal = createModal('📧 李三智邮箱 - 收件箱', html);
+  
+  // 5秒后弹出未知发件人的新邮件
+  setTimeout(() => {
+    const unknownArea = document.getElementById('unknown-mail-area');
+    if (unknownArea) {
+      unknownArea.innerHTML = `
+        <div style="background:#ffe8e8; padding:14px 16px; border-top:2px solid #c0392b; text-align:left;">
+          <span style="font-weight:bold; color:#c0392b;">🔴 新邮件 · 发件人未知</span><br>
+          <span style="font-size:13px;">我知道是你在查看他的邮箱，你是谁？</span><br>
+          <label>提示：输入你的ID或者<span style="color: red; font-weight: bold;">？？</span></label>
+          <input id="final-answer" style="width:100%; padding:8px; margin-top:8px; border:1px solid #ccc; border-radius:4px;">
+          <button id="final-submit" style="margin-top:8px; background:#c0392b; color:#fff; border:none; padding:8px 16px; border-radius:4px; cursor:pointer;">发送回复</button>
+        </div>
+      `;
+      
+      document.getElementById('final-submit')?.addEventListener('click', ()=> triggerEnding());
+    }
+  }, 5000);
+}
+
+  function triggerEnding() {
+    const ans = document.getElementById('final-answer').value.trim().toLowerCase();
+    
+    // 旧纸张卷边样式模板
+const parchmentStyle = `
+  background: linear-gradient(135deg, #f2e0b5 0%, #e8d29f 25%, #f0ddb8 50%, #e6cc98 75%, #f2e0b5 100%);
+  border: 2px solid #a08050;
+  border-radius: 2px;
+  padding: 40px 34px;
+  color: #3e2b0f;
+  font-family: 'KaiTi', 'STKaiti', 'SimSun', 'Microsoft YaHei', serif;
+  line-height: 2.2;
+  font-size: 15px;
+  box-shadow: 
+    inset 0 0 60px rgba(160,120,60,0.15),
+    0 6px 24px rgba(0,0,0,0.5),
+    0 1px 3px rgba(0,0,0,0.3);
+  position: relative;
+  overflow: visible;
+`;
+
+// 卷边效果（四角微微卷起，右上角明显卷边）
+const curlEffect = `
+  <style>
+    .parchment-curl {
+      position: relative;
+    }
+    /* 纸张纹理覆盖层 */
+    .parchment-curl::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 3px,
+          rgba(139,105,20,0.03) 3px,
+          rgba(139,105,20,0.03) 4px
+        ),
+        radial-gradient(ellipse at 80% 15%, rgba(180,140,80,0.2) 0%, transparent 50%),
+        radial-gradient(ellipse at 15% 85%, rgba(160,120,60,0.15) 0%, transparent 40%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    /* 右上角卷边 */
+    .parchment-curl::after {
+      content: '';
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      width: 50px;
+      height: 45px;
+      background: linear-gradient(135deg, #e6cc98 0%, #d4b87a 40%, #c0a060 100%);
+      border-radius: 0 0 0 8px;
+      box-shadow: 
+        -3px 3px 8px rgba(0,0,0,0.4),
+        inset 2px -2px 4px rgba(255,255,255,0.3);
+      transform: rotate(8deg);
+      z-index: 3;
+      pointer-events: none;
+    }
+    /* 左下角轻微卷起 */
+    .parchment-curl .corner-bl {
+      position: absolute;
+      bottom: -4px;
+      left: -5px;
+      width: 35px;
+      height: 30px;
+      background: linear-gradient(315deg, #e6cc98 0%, #d4b87a 50%, #c0a060 100%);
+      border-radius: 0 6px 0 0;
+      box-shadow: 
+        3px -3px 6px rgba(0,0,0,0.3),
+        inset -1px 1px 3px rgba(255,255,255,0.25);
+      transform: rotate(-5deg);
+      z-index: 3;
+      pointer-events: none;
+    }
+    /* 左上角轻微卷起 */
+    .parchment-curl .corner-tl {
+      position: absolute;
+      top: -3px;
+      left: -4px;
+      width: 28px;
+      height: 25px;
+      background: linear-gradient(135deg, #f0ddb8 0%, #e0c890 60%, #d0b870 100%);
+      border-radius: 0 0 5px 0;
+      box-shadow: 
+        2px 2px 5px rgba(0,0,0,0.25),
+        inset -1px -1px 2px rgba(255,255,255,0.2);
+      transform: rotate(-3deg);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .parchment-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .ending-title {
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      color: #4a2010;
+      letter-spacing: 4px;
+      margin-bottom: 24px;
+      text-shadow: 1px 1px 2px rgba(139,105,20,0.3);
+      border-bottom: 2px dashed #a08050;
+      padding-bottom: 16px;
+    }
+    .ending-text {
+      text-indent: 2em;
+      margin: 12px 0;
+    }
+    .ending-signature {
+      text-align: right;
+      margin-top: 30px;
+      color: #6b4e1a;
+      font-style: italic;
+    }
+    .ending-btn {
+      background: #5c3a0a;
+      color: #f0dbb0;
+      border: 1px solid #8b6914;
+      padding: 10px 22px;
+      margin: 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+    .ending-btn:hover {
+      background: #8b6914;
+      color: #fff;
+    }
+    .btn-row {
+      text-align: center;
+      margin-top: 24px;
+    }
+  </style>
+`;
+    
+    if (ans === '刘红' || ans === 'liuhong') {
+      const html = `
+        ${curlEffect}
+        <div class="parchment-curl" style="${parchmentStyle}">
+          <div class="parchment-inner">
+            <div class="ending-title">✉️ 知更鸟</div>
+            <p class="ending-text">让我意外——你竟然知道这背后是刘红。那我真要狠狠称赞你的洞察力。</p>
+            <p class="ending-text">可问题来了：你要帮她隐瞒真相吗？</p>
+            <p class="ending-text">隐瞒，或是揭露——究竟哪一种，才算为虎作伥？</p>
+            <p class="ending-text">知更鸟已在春天到来之前飞走。你手中握着的，是它遗落的一根羽毛，还是一把锁住真相的钥匙？</p>
+            <p class="ending-signature">— 达成结局：知更鸟 —</p>
+            <div class="btn-row">
+              <button class="ending-btn" onclick="location.reload()">🔄 重新开始</button>
+              <button class="ending-btn" onclick="this.closest('.modal-overlay').remove();showFullTruth();">📜 查看真相</button>
+            </div>
+          </div>
+        </div>
+      `;
+      createModal('📜 结局', html);
+    }
+    
+    else if (ans === GameState.playerId) {
+      const choice = confirm('管理员是否确定要删除刘红的信息？\n\n选择"确定"= 删除信息\n选择"取消"= 保留信息');
+      
+      if (!choice) {
+        // 结局2：寂静的春天
+        const html = `
+          ${curlEffect}
+          <div class="parchment-curl" style="${parchmentStyle}">
+            <div class="parchment-inner">
+              <div class="ending-title">🍂 寂静的春天</div>
+              <p class="ending-text">你居然没有删除刘红的信息？这与我想的可不太一样。</p>
+              <p class="ending-text">你不选择删除，是因为什么原因呢？或许你觉得刘红很可怜——她被邪恶的老师害了，正义迟迟得不到伸张。我猜，你保留她的信息，是不想助纣为虐吧？你真是一个善良的管理员。</p>
+              <p class="ending-text">但我得说，你小看了刘红同学。她可不是学术界里被折磨的窝囊小白兔。</p>
+              <p class="ending-text">管理员，如果你愿意再看一眼刘红邮箱里那封英文垃圾邮件——收件人写的是 <strong>dear user Yang Xin</strong>，不是刘红。而游戏一开始给你发邮件的上任管理员，自称叫 <strong>杨昕</strong>。真有这么个人吗？</p>
+              <p class="ending-text">这会不会是某人为了"删除刘红"这个名字，给自己做的伪装呢？</p>
+              <p class="ending-text">回顾那个充满未知的雨夜，你默认了坠楼的是看似弱势的学生，对吗？</p>
+              <p class="ending-text" style="text-align:center; font-weight:bold; color:#5c1a0a;">可惜，现实与你的猜测，恰恰相反。</p>
+              <p class="ending-signature">— 达成结局：寂静的春天 —</p>
+              <div class="btn-row">
+                <button class="ending-btn" onclick="location.reload()">🔄 重新开始</button>
+                <button class="ending-btn" onclick="this.closest('.modal-overlay').remove();showFullTruth();">📜 查看真相</button>
+              </div>
+            </div>
+          </div>
+        `;
+        createModal('📜 结局', html);
+      }
+      
+      else {
+        // 结局3：孤立存在
+        const html = `
+          ${curlEffect}
+          <div class="parchment-curl" style="${parchmentStyle}">
+            <div class="parchment-inner">
+              <div class="ending-title">🕯️ 孤立存在</div>
+              <p class="ending-text">你删除了刘红的信息。为什么这样做？只是按照游戏提示在推进吗？</p>
+              <p class="ending-text">你究竟发现了多少真相？</p>
+              <p class="ending-text">恭喜你，你通关了这个游戏。但很遗憾——你被刘红骗了。真相离你很远。</p>
+              <p class="ending-text">你小看了刘红同学。她可不是学术界里被折磨的窝囊小白兔。</p>
+              <p class="ending-text">管理员，如果你愿意再看一眼刘红邮箱——那封英文垃圾邮件的收件人，写的是 <strong>dear user Yang Xin</strong>，不是刘红。而游戏开始时给你发公告的"上一任管理员"，自称叫 <strong>杨昕</strong>。你搜索过杨昕，结果是查无此人。真的有这么个人存在吗？</p>
+              <p class="ending-text">那封伪装成垃圾邮件的信，会不会就是某人为"删除刘红"这四个字，精心布置的一场自导自演？</p>
+              <p class="ending-text">回到那个雨夜，你理所当然地认为，坠楼的是那个看似弱势的学生，对吗？</p>
+              <p class="ending-text" style="text-align:center; font-weight:bold; color:#5c1a0a;">可惜，现实与你的猜测，不总相同。</p>
+              <p class="ending-text">屏幕外的你，只是刘红计划中的一环。或许你在扮演刘红，或许你只是一个观众。</p>
+              <p class="ending-signature">— 达成结局：孤立存在 —</p>
+              <div class="btn-row">
+                <button class="ending-btn" onclick="location.reload()">🔄 重新开始</button>
+                <button class="ending-btn" onclick="this.closest('.modal-overlay').remove();showFullTruth();">📜 查看真相</button>
+              </div>
+            </div>
+          </div>
+        `;
+        createModal('📜 结局', html);
+      }
+    }
+  }
+
+  // 时钟
+  setInterval(()=>{
+    document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  },1000);
+  window.onload = ()=>{
+    showInitialWarning();
+  };
+  function autoFillPwd() {
+  const accInput = document.getElementById('mail-account');
+  const pwdInput = document.getElementById('mail-pwd');
+  
+  if (accInput && pwdInput && accInput.value.trim() === 'RED_006@fmail.com') {
+    pwdInput.value = '123456';
+    pwdInput.type = 'text';
+    setTimeout(() => { pwdInput.type = 'password'; }, 1500);
+    
+    // 移除旧提示
+    const oldHint = document.getElementById('pwd-hint');
+    if (oldHint) oldHint.remove();
+    
+    // 添加新提示
+    const hint = document.createElement('div');
+    hint.id = 'pwd-hint';
+    hint.style.cssText = 'color:#27ae60; font-size:11px; margin-top:6px;';
+    hint.textContent = '✅ 密码已填充，可直接登录';
+    pwdInput.parentNode.appendChild(hint);
+    
+    // 3秒后自动移除
+    setTimeout(() => {
+      const h = document.getElementById('pwd-hint');
+      if (h) h.remove();
+    }, 3000);
+  }
+}
+function showFullTruth() {
+  const html = `
+    <div style="background: linear-gradient(135deg, #f2e0b5 0%, #e8d29f 25%, #f0ddb8 50%, #e6cc98 75%, #f2e0b5 100%); border: 2px solid #a08050; border-radius: 2px; padding: 30px 28px; color: #3e2b0f; font-family: 'KaiTi','STKaiti','SimSun',serif; line-height: 2.2; font-size: 14px; box-shadow: inset 0 0 60px rgba(160,120,60,0.12), 0 6px 24px rgba(0,0,0,0.5); max-width: 620px; max-height: 70vh; overflow-y: auto; position: relative;">
+      
+      <!-- 纸张纹理和卷边效果 -->
+      <div style="position: absolute; top: -3px; right: -5px; width: 45px; height: 40px; background: linear-gradient(135deg, #e6cc98 0%, #d4b87a 40%, #c0a060 100%); border-radius: 0 0 0 6px; box-shadow: -3px 3px 8px rgba(0,0,0,0.35); transform: rotate(6deg); z-index: 3; pointer-events: none;"></div>
+      <div style="position: absolute; bottom: -3px; left: -4px; width: 32px; height: 28px; background: linear-gradient(315deg, #e6cc98 0%, #d4b87a 50%, #c0a060 100%); border-radius: 0 5px 0 0; box-shadow: 3px -3px 6px rgba(0,0,0,0.25); transform: rotate(-4deg); z-index: 3; pointer-events: none;"></div>
+      
+      <h3 style="text-align:center; color:#4a2010; font-size:22px; letter-spacing:3px; margin-bottom:20px; border-bottom:2px dashed #a08050; padding-bottom:14px;">📜 长林河大学疑案 · 真相</h3>
+      
+      <p style="text-indent:2em; margin:10px 0;">刘红出生在一个坐落于群山间的小镇。</p>
+      <p style="text-indent:2em; margin:10px 0;">层层叠叠的山峰宛若起伏的浪头，她的童年就是这浪头里的一叶扁舟。</p>
+      <p style="text-indent:2em; margin:10px 0;">十二岁那年，父亲离开了家，再也没有回来。母亲带着她嫁给了一个城里的男人。那是她第一次见到城市——高楼、汽车、摩天轮，所有的一切都陌生而巨大。</p>
+      <p style="text-indent:2em; margin:10px 0;">后来母亲有了弟弟，无暇再顾及她。刘红被送进了寄宿制学校。在那里，她遇见了赵金，她最好的朋友。</p>
+      <p style="text-indent:2em; margin:10px 0;">她们在试卷和书本摞成的堡垒里，度过了一段略有疲惫却幸福的少年时光。她们许下心愿，要做一辈子的好朋友。七月灼灼烈日下，她们一同拿到了长林河大学的录取通知书。</p>
+      <p style="text-indent:2em; margin:10px 0;">那当然是新的开始。</p>
+      <p style="text-indent:2em; margin:10px 0;">但对未来的美好憧憬，并非都能成为现实。</p>
+      <p style="text-indent:2em; margin:10px 0;">赵金知道刘红原生家庭的困境，常常帮她。刘红也更加拼命，想用后天的努力去弥补资源与背景的差距。可一切都在变。刘红太忙了，忙到很少有空陪赵金吃饭。赵金也有了新的朋友。</p>
+      <p style="text-indent:2em; margin:10px 0;">刘红参与的项目很重要，她也因此结识了李三智。起初，李三智对她温和，说看好她，称赞她的科研天赋，要给她硕博名额。但那不过是套牢骡子而丢出的胡萝卜。没过多久，大棒接踵而至——数不清的活，做不完的实验，没有成果，没有奖金，偶尔一个挂名，便是全部回报。</p>
+      <p style="text-indent:2em; margin:10px 0;">从懵懂到深知其中利害，刘红变了许多。赵金曾提出想通过刘红认识李三智，刘红无法接受让朋友跳入同一个火坑。赵金却误解为刘红不愿带她一起做科研。裂痕，就这样悄然落下。</p>
+      <p style="text-indent:2em; margin:10px 0;">刘红本想明哲保神，忍到毕业另寻出路，可转折来得比她预想得更快一些。</p>
+      <p style="text-indent:2em; margin:10px 0;">高温白蛋白的相关研究成果被一手夺走。也就在这时，刘红无意间在李三智的电脑里看见了一些"特别"的东西——李三智几乎记录了每一笔不合规定的收入，来自谁，多少，清清楚楚。</p>
+      <p style="text-indent:2em; margin:10px 0;">刘红决定举报他。</p>
+      <p style="text-indent:2em; margin:10px 0;">9月26日上午，她提交了举报邮件。下午，李三智就知道了这件事。他给刘红发邮件，说想与她谈谈。刘红答应了。</p>
+      <p style="text-indent:2em; margin:10px 0;">她并非想要通过这次谈话要挟李三智，从他身上榨出什么好处。她只是想让李三智明白，人要为自己的错误行为付出相应的代价。</p>
+      <p style="text-indent:2em; margin:10px 0;">她没有想到，和李三智一起来的，还有海尔普斯集团的人。</p>
+      <p style="text-indent:2em; margin:10px 0;">为了避开集团的人，刘红要求到走廊单独与李三智谈话。谈话过程并不愉快，很快演变为争吵。争吵中，李三智夺过她的手机，推开窗户，要将手机扔出去——他要销毁那些储存在手机里的证据。刘红当然不允许，她扑上去抢。</p>
+      <p style="text-indent:2em; margin:10px 0;">在争夺中，没有人说得清，究竟是推搡还是他自己重心不稳，究竟是有心还是无意——李三智从七楼摔了下去。</p>
+      <p style="text-indent:2em; margin:10px 0;">那一晚雷雨交加，大风呼啸。没有人知道发生了什么。一切都被这场雷雨掩盖了。</p>
+      <p style="text-indent:2em; margin:10px 0;">刘红不想就这样因为李三智而陷进泥潭。她决定离开。彻底抹除自己在这个国度里的踪迹，通过特殊手段远走高飞。</p>
+      <p style="text-indent:2em; margin:10px 0;">于是她找到了"你"——屏幕外的人，一个永远不会与她见面的人。来帮她删除她在长林河大学留下的一切痕迹。</p>
+      
+      <p style="text-align:center; margin-top:28px; color:#6b4e1a; font-style:italic;">— 感谢游玩《长林河大学疑案2.0》 —</p>
+      
+      <div style="text-align:center; margin-top:20px;">
+        <button onclick="location.reload()" style="background:#5c3a0a; color:#f0dbb0; border:1px solid #8b6914; padding:10px 22px; border-radius:3px; cursor:pointer; font-family:inherit; font-size:14px;">🔄 重新开始</button>
+      </div>
+    </div>
+  `;
+  
+  createModal('📜 真相', html);
+}
+</script>
+</body>
+</html>
