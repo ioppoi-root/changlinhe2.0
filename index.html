@@ -274,6 +274,9 @@
       <div class="desktop-icon" id="icon-news" onclick="openNewsSystem()"><span class="icon-emoji">📰</span>校园资讯</div>
       <div class="desktop-icon" id="icon-mail" onclick="openMailSystem()"><span class="icon-emoji">📧</span>邮件系统</div>
     </div>
+      <div id="clue-notebook" style="position:absolute; bottom:12px; left:20px; background:#3e2723; color:#f5e6c8; padding:12px 20px; border-radius:30px; cursor:pointer; display:none; font-size:14px; box-shadow:0 4px 15px rgba(0,0,0,0.5); z-index:20; border:2px solid #6d4c31;" onclick="openClueNotebook()">
+  📒 线索笔记本 <span id="clue-count" style="background:#c0392b; color:#fff; border-radius:50%; padding:2px 8px; margin-left:8px; font-size:12px;">0</span>
+    </div>
     
   </div>
   <div id="taskbar">
@@ -284,7 +287,7 @@
 
 <script>
   // ---------- 全局状态 ----------
-  const GameState = {
+   const GameState = {
     playerId: '',
     loggedIn: false,
     archiveUnlocked: false,
@@ -292,10 +295,11 @@
     doorUnlocked: false,
     newsUnlocked: false,
     mailUnlocked: false,
+    clues: [],                 // 恢复线索数组
     liuHongDeleted: null,
     notificationShown: false,
     endingTriggered: false,
-  };
+};
 
   // ---------- 工具函数 ----------
   function showToast(msg) {
@@ -305,6 +309,50 @@
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2200);
   }
+
+  // 添加线索（去重）
+function addClue(name, description) {
+  if (!GameState.clues.find(c => c.name === name)) {
+    GameState.clues.push({ name, description });
+    updateClueDisplay();
+    showToast(`📒 新线索：${name}`);
+  }
+}
+
+// 更新笔记本显示
+function updateClueDisplay() {
+  const panel = document.getElementById('clue-notebook');
+  const count = document.getElementById('clue-count');
+  if (GameState.clues.length > 0) {
+    panel.style.display = 'block';
+    count.textContent = GameState.clues.length;
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+// 打开笔记本弹窗
+function openClueNotebook() {
+  let items = '';
+  if (GameState.clues.length === 0) {
+    items = '<p style="color:#999;">暂无记录，请继续探索。</p>';
+  } else {
+    GameState.clues.forEach((c, i) => {
+      items += `
+        <div style="background:#4a3520; padding:12px; border-radius:6px; margin-bottom:8px; border-left:3px solid #f0c060;">
+          <strong style="color:#f0c060;">📌 ${c.name}</strong>
+          <p style="color:#ddd; font-size:13px; margin:4px 0 0;">${c.description}</p>
+        </div>`;
+    });
+  }
+  const html = `
+    <div style="color:#f5e6c8; line-height:1.8;">
+      <h3 style="color:#f0c060; margin-bottom:12px;">📒 线索笔记本</h3>
+      <p style="font-size:12px; color:#aaa;">已收集 <strong>${GameState.clues.length}</strong> 条线索</p>
+      ${items}
+    </div>`;
+  createModal('线索笔记本', html);
+}
 
   function showNotification() {
     if (!GameState.notificationShown && GameState.loggedIn) {
@@ -318,7 +366,6 @@
   });
 
   
-
 
   function unlockIcon(id) {
     const el = document.getElementById(id);
@@ -480,6 +527,7 @@
           <div id="liuhong-action-result" style="margin-top:10px;"></div>
         </div>
       `;
+       addClue('刘红档案', '学号22080141，宿舍A幢1102，导师李三智。状态：待删除。');
       document.getElementById('del-liuhong')?.addEventListener('click', ()=>{
         GameState.liuHongDeleted = true;
         document.getElementById('liuhong-action-result').innerHTML = '<p style="color:#c0392b;">⚠️ 删除操作已记录。此档案将于24小时后从系统中清除。</p>';
@@ -514,6 +562,7 @@
           </div>
         </div>
       `;
+    addClue('李三智档案', '教授，教职工号99080102。指导学生包括博士：常逸、葛冬冬、李辉辉；硕士：吴凯、胡晓新、文萌；本科：崔琳、刘红。');
     } else if (query === '李辉辉') {
       resDiv.innerHTML = `
         <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
@@ -529,6 +578,7 @@
             <tr><td style="color:#666; padding:6px 0;">学号</td><td><span style="font-family:monospace; background:#f0ede0; padding:2px 8px; border-radius:3px;">19080112</span></td></tr>
             <tr><td style="color:#666; padding:6px 0;">导师</td><td>李三智（教授）</td></tr>
         `;
+      addClue('李辉辉档案', '男，生物科学学院研究生，学号19080112，导师李三智。');
     } else if (query === '陈志勇') {
       resDiv.innerHTML = `
         <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
@@ -551,6 +601,8 @@
           </div>
         </div>
       `;
+      addClue('陈志勇档案', '男，58岁，保安，工号WY0129。负责实验楼A/B座夜间巡查。有加密巡查记录可查看。');
+      
       document.getElementById('clue-chen')?.addEventListener('click', ()=>{
         const idPrompt = prompt('请输入您的注册id查看加密档案：');
         if (idPrompt === GameState.playerId) {
@@ -569,7 +621,7 @@
               <p>23:04 — 报告事故，配合封锁实验楼B座</p>
             </div>
           `;
-          
+        addClue('陈志勇巡查记录', '9月26日晚21:30开始巡查，22:43在七楼发现窗户异常，22:50确认有人坠楼，23:04封锁B座。');
         } else {
           alert('权限不足，无法查看加密档案。');
         }
@@ -592,6 +644,7 @@
           </table>
         </div>
       `;
+    addClue('赵金档案', '女，学号22080143，宿舍A幢1102（与刘红同宿舍），导师暂未分配。');
     } else if (query === '杨昕') {
       resDiv.innerHTML = `
         <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
@@ -601,6 +654,7 @@
           <p style="color:#888; font-style:italic; text-align:center; padding:20px 0;">查无此人。请确认姓名或学号是否正确。</p>
         </div>
       `;
+    addClue('杨昕查询结果', '查无此人。杨昕可能是一个伪造的身份，并不真实存在。');
     } else {
       resDiv.innerHTML = `
         <div style="background:#fafaf5; border:1px solid #d0c8b0; border-radius:6px; padding:16px 20px; font-family:'Segoe UI','Microsoft YaHei',sans-serif; line-height:2.2; color:#2c2c2c;">
@@ -644,6 +698,7 @@
       <div style="color:#c0392b;font-weight:bold;">学术论坛管理机器人: 此贴涉及违规言论，已禁止评论与转发功能</div>
     </div>
   `;
+  addClue('论坛帖子：实验楼B座坠楼', '实验楼B座发生特殊事件，可能与生科院有关。');
 }
     else if (k.includes('学术不端')) {
   area.innerHTML = `
@@ -664,6 +719,7 @@
       <div style="color:#c0392b;font-weight:bold;">学术论坛管理机器人: 此贴涉及违规言论，已禁止评论与转发功能</div>
     </div>
   `;
+  addClue('论坛帖子：学术不端', '5月7日帖子讨论生科院教授学术不端，附照片显示"大三哥"与某人进行礼品交易。');
   }
     else if (k.includes('a幢')||k.includes('一闪亮金晶')) {
   area.innerHTML = `
@@ -678,7 +734,7 @@
       <div class="comment">评论5：去校园资讯平台搜一下，应该有相关公告</div>
       <div class="comment">帖主：谢谢同学</div>
     </div>
-  `;
+  `;addClue('论坛帖子：A幢换宿舍', '2022年11月30日“一闪亮金晶”发帖寻求换宿舍，因与室友作息不合。');
   }
     else if (k.includes('大三哥')) {
   area.innerHTML = `
@@ -697,6 +753,7 @@
       <div class="comment">评论8：用校内<strong>邮件系统</strong>给他发，但大概率不会回复</div>
     </div>
   `;
+  addClue('论坛帖子：大三哥的课', '课由学生代上，给分异常chill，或许可以在发个邮件求捞？');
   }
     else if (k.includes('邮件系统')) {
   area.innerHTML = `
@@ -710,6 +767,7 @@
       <div class="comment">评论4：谢谢楼上，已经登录上了</div>
     </div>
   `;
+   addClue('论坛帖子：邮件系统初始密码', '初始密码与账号相同。');
   }
     else {
         area.innerHTML = '<p style="color:#888;">未找到相关帖子，请尝试其他关键词。</p>';
@@ -869,6 +927,7 @@ function openDoorSystem() {
           </div>
         </div>
       `;
+      addClue('门禁记录：9月26日晚', '赵金19:50（2人），刘红20:38（1人），李三智22:06（2人），陈志勇22:30进入发现坠楼。');
     } else {
       resultDiv.innerHTML = `
         <div style="text-align:center; padding:30px;">
@@ -962,6 +1021,7 @@ function openDoorSystem() {
             <p style="text-align:right; color:#888;">xx23年4月22日</p>
           </div>
         `;
+        addClue('校园公告：李三智项目立项', '李三智团队申报《白蛋白高温升级分子切割技术》项目。');
       }
       else if (q.includes('海尔普斯')) {
         a.innerHTML = `
@@ -989,6 +1049,8 @@ function openDoorSystem() {
             <p style="text-align:right; margin-top:20px; color:#888;">长林河大学党委宣传部</p>
           </div>
         `;
+      addClue('校园公告：南部校舍扩建', '海尔普斯建设有限公司中标南部校舍扩建项目');
+      addClue('校园新闻：奖学金签约仪式', '长林河大学与海尔普斯集团举行“海纳百川奖学金”签约仪式');
       }
       else if (q.includes('海纳百川')) {
   a.innerHTML = `
@@ -1017,6 +1079,7 @@ function openDoorSystem() {
       </div>
     </div>
   `;
+  addClue('奖学金公示', '海纳百川一等奖学金获奖者为常逸和李辉辉');
   
   // 绑定点击事件
   document.getElementById('scholarship-link')?.addEventListener('click', ()=>{
@@ -1078,6 +1141,7 @@ function openDoorSystem() {
             <p style="text-align:right; margin-top:20px; color:#888;">记者：校报编辑部</p>
           </div>
         `;
+       addClue('新闻：明日之星刘红', '刘红被报道为科研新星，这篇报道内可能藏着什么？');
       }
       else if (q.includes('宿舍管理')) {
         a.innerHTML = `
@@ -1092,6 +1156,8 @@ function openDoorSystem() {
             <p style="text-align:right; margin-top:20px; color:#888;">长林河大学后勤管理处</p>
           </div>
         `;
+        addClue('通知：宿舍管理平台', '线上平台网址 vvv.dormitary_admin.com。');
+
       }
       else if (q.includes('白蛋白高温升级分子切割技术')) {
         a.innerHTML = `
@@ -1107,6 +1173,7 @@ function openDoorSystem() {
             <p style="text-align:right; margin-top:20px; color:#888;">长林河大学学术管理中心</p>
           </div>
         `;
+        addClue('公示：白蛋白高温升级分子切割技术', '李三智团队与海尔普斯集团合作研究的某个高端技术');
       }
       else {
         a.innerHTML = '<p style="text-align:center;color:#888;padding:30px;">未找到相关内容。请尝试其他关键词。</p>';
@@ -1232,6 +1299,7 @@ function openDoorSystem() {
     </div>
   `;
   createModal('宿舍管理平台', html);
+  addClue('宿舍管理平台记录', '获得赵金的换宿申请');
 }
 
   // ---------- 邮件系统 ----------
@@ -1768,14 +1836,14 @@ function showFullTruth() {
       <p style="text-indent:2em; margin:10px 0;">刘红出生在一个坐落于群山间的小镇。</p>
       <p style="text-indent:2em; margin:10px 0;">层层叠叠的山峰宛若起伏的浪头，她的童年就是这浪头里的一叶扁舟。</p>
       <p style="text-indent:2em; margin:10px 0;">十二岁那年，父亲离开了家，再也没有回来。母亲带着她嫁给了一个城里的男人。那是她第一次见到城市——高楼、汽车、摩天轮，所有的一切都陌生而巨大。</p>
-      <p style="text-indent:2em; margin:10px 0;">后来母亲有了弟弟，无暇再顾及她。刘红被送进了寄宿制学校。在那里，她遇见了赵金，她最好的朋友。</p>
+      <p style="text-indent:2em; margin:10px 0;">后来母亲有了新的孩子，无暇再顾及她。刘红被送进了寄宿制学校。在那里，她遇见了赵金，她最好的朋友。</p>
       <p style="text-indent:2em; margin:10px 0;">她们在试卷和书本摞成的堡垒里，度过了一段略有疲惫却幸福的少年时光。她们许下心愿，要做一辈子的好朋友。七月灼灼烈日下，她们一同拿到了长林河大学的录取通知书。</p>
       <p style="text-indent:2em; margin:10px 0;">那当然是新的开始。</p>
       <p style="text-indent:2em; margin:10px 0;">但对未来的美好憧憬，并非都能成为现实。</p>
       <p style="text-indent:2em; margin:10px 0;">赵金知道刘红原生家庭的困境，常常帮她。刘红也更加拼命，想用后天的努力去弥补资源与背景的差距。可一切都在变。刘红太忙了，忙到很少有空陪赵金吃饭。赵金也有了新的朋友。</p>
       <p style="text-indent:2em; margin:10px 0;">刘红参与的项目很重要，她也因此结识了李三智。起初，李三智对她温和，说看好她，称赞她的科研天赋，要给她硕博名额。但那不过是套牢骡子而丢出的胡萝卜。没过多久，大棒接踵而至——数不清的活，做不完的实验，没有成果，没有奖金，偶尔一个挂名，便是全部回报。</p>
       <p style="text-indent:2em; margin:10px 0;">从懵懂到深知其中利害，刘红变了许多。赵金曾提出想通过刘红认识李三智，刘红无法接受让朋友跳入同一个火坑。赵金却误解为刘红不愿带她一起做科研。裂痕，就这样悄然落下。</p>
-      <p style="text-indent:2em; margin:10px 0;">刘红本想明哲保神，忍到毕业另寻出路，可转折来得比她预想得更快一些。</p>
+      <p style="text-indent:2em; margin:10px 0;">刘红本想明哲保身，忍到毕业另寻出路，可转折来得比她预想得更快一些。</p>
       <p style="text-indent:2em; margin:10px 0;">高温白蛋白的相关研究成果被一手夺走。也就在这时，刘红无意间在李三智的电脑里看见了一些"特别"的东西——李三智几乎记录了每一笔不合规定的收入，来自谁，多少，清清楚楚。</p>
       <p style="text-indent:2em; margin:10px 0;">刘红决定举报他。</p>
       <p style="text-indent:2em; margin:10px 0;">9月26日上午，她提交了举报邮件。下午，李三智就知道了这件事。他给刘红发邮件，说想与她谈谈。刘红答应了。</p>
